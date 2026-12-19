@@ -177,19 +177,47 @@ main{padding:86px 4% 70px;max-width:1900px;margin:0 auto}
 .modal-body .btn-red{width:100%;margin-top:14px;padding:15px}
 
 /* ===== Login / planos / admin ===== */
-#velora-gate{position:fixed;inset:0;background:radial-gradient(900px 560px at 80% 0%,rgba(229,9,20,.35),transparent 60%),#000;
- z-index:99;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
-.vbox{background:rgba(12,12,12,.94);border:1px solid #3a0d10;border-radius:20px;padding:32px;max-width:560px;width:100%;
- box-shadow:0 40px 100px rgba(0,0,0,.8)}
-.vbox .logo{font-size:36px}
-.vbox input{width:100%;background:#1a1a1a;border:1px solid #3a3a3a;color:#fff;border-radius:10px;padding:15px;font-size:16px}
-.vbox .full{width:100%;border:0;border-radius:10px;padding:15px;font-size:16px;font-weight:800;color:#fff;margin-top:10px}
-.planos{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;margin:18px 0}
-.plano{border:1px solid #3a0d10;background:#160406;border-radius:12px;padding:13px 8px;text-align:center;font-size:14px}
-.plano b{color:#ff5964;font-size:20px;display:block;margin-top:4px}
-#v-msg,#c-msg{color:#ffb3b8;min-height:20px;line-height:1.5}
-.vbox label{display:block;text-align:left;font-weight:700;font-size:14px;color:#ddd;margin:14px 0 6px}
+#velora-gate{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto;
+ background:
+ radial-gradient(1000px 620px at 85% -10%,rgba(229,9,20,.55),transparent 62%),
+ radial-gradient(760px 520px at -10% 110%,rgba(229,9,20,.28),transparent 60%),
+ linear-gradient(160deg,#1a0206 0%,#000 55%,#12000a 100%)}
+#velora-gate:before{content:"VELORA";position:fixed;right:-2%;bottom:-6%;font-size:24vw;font-weight:900;letter-spacing:.02em;
+ color:transparent;-webkit-text-stroke:2px rgba(229,9,20,.16);pointer-events:none;line-height:1}
+.vbox{position:relative;background:linear-gradient(165deg,rgba(28,10,14,.88),rgba(8,8,10,.92));
+ border:1px solid rgba(229,9,20,.45);border-radius:26px;padding:38px 38px 30px;max-width:580px;width:100%;
+ box-shadow:0 50px 120px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.04) inset,0 0 70px rgba(229,9,20,.22);
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.vbox .logo{font-size:44px;text-align:center;letter-spacing:3px;text-shadow:0 6px 34px rgba(229,9,20,.55)}
+.vbox .logo span{color:#e50914}
+.vbox .bemvindo{text-align:center;font-size:27px;font-weight:900;margin:16px 0 4px}
+.vbox .bemvindo em{color:#ff3b47;font-style:normal}
+.vbox .entrada-sub{text-align:center;color:#cfcfcf;font-size:15px;line-height:1.6;margin:0 auto 4px;max-width:460px}
+.vbox input{width:100%;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.18);color:#fff;
+ border-radius:13px;padding:16px;font-size:16px;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}
+.vbox input::placeholder{color:#8d8d8d}
+.vbox input:focus{border-color:#e50914;background:rgba(229,9,20,.07);box-shadow:0 0 0 4px rgba(229,9,20,.22),0 10px 28px rgba(0,0,0,.45)}
+.vbox .full{width:100%;border:0;border-radius:13px;padding:16px;font-size:17px;font-weight:900;color:#fff;margin-top:12px;
+ cursor:pointer;transition:transform .15s,box-shadow .15s,filter .15s}
+.vbox .full:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.vbox .full:active{transform:translateY(0)}
+.vbox .btn-entrar-main{background:linear-gradient(135deg,#ff1e2d,#b00610);box-shadow:0 16px 38px rgba(229,9,20,.45);font-size:19px;letter-spacing:.4px}
+.vbox .btn-entrar-main:hover{box-shadow:0 22px 48px rgba(229,9,20,.6)}
+.vbox .btn-sec{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+.vbox .btn-whats{background:linear-gradient(135deg,#17a34a,#0d6e32);box-shadow:0 12px 30px rgba(18,140,74,.35)}
+.planos{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;margin:20px 0 6px}
+.plano{border:1px solid rgba(229,9,20,.4);background:linear-gradient(160deg,rgba(229,9,20,.16),rgba(0,0,0,.35));
+ border-radius:15px;padding:14px 8px;text-align:center;font-size:14px;color:#eee;transition:transform .15s,border-color .15s}
+.plano:hover{transform:translateY(-3px);border-color:#e50914}
+.plano b{color:#ff5964;font-size:21px;display:block;margin-top:5px}
+#v-msg,#c-msg{color:#ffb3b8;min-height:20px;line-height:1.5;text-align:center}
+.vbox label{display:block;text-align:left;font-weight:800;font-size:14px;color:#eee;margin:16px 0 7px}
 .vbox .sub{color:#bbb;font-size:14px;line-height:1.55}
+.vbox .rodape{text-align:center;color:#999;font-size:13px}
+.vbox h2{text-align:center;font-size:26px}
+@media(max-width:640px){#velora-gate{padding:12px}.vbox{padding:28px 20px 22px;border-radius:20px}
+ .vbox .logo{font-size:32px}.vbox .bemvindo{font-size:22px}.planos{grid-template-columns:repeat(3,1fr)}
+ .plano{padding:11px 4px;font-size:13px}.plano b{font-size:18px}}
 #velora-admin{position:fixed;inset:0;background:#050505;z-index:98;overflow:auto;padding:34px 4%;display:none}
 #velora-admin input,#velora-admin select{background:#111;border:1px solid #3a3a3a;color:#fff;border-radius:10px;padding:14px;width:100%;max-width:560px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:20px 0}
@@ -540,7 +568,8 @@ function saveConfig(){
 
 <!-- ===== Login, planos e admin (Supabase) ===== -->
 <div id="velora-gate"><div class="vbox"><div class="logo">VELORA <span>PLAY</span></div>
-<p style="color:#ddd;line-height:1.55">Entre com seu e-mail. Se ainda não tem acesso, escolha um plano e fale com o administrador para liberar.</p>
+<p class="bemvindo">Bem-vindo ao <em>VELORA PLAY</em></p>
+<p class="entrada-sub">Seu cinema, do seu jeito. Entre com seu e-mail e senha — ou escolha um plano e fale com o administrador para liberar seu acesso.</p>
 <div class="planos">
 <div class="plano">30 dias<b>R$ 12</b></div><div class="plano">60 dias<b>R$ 20</b></div>
 <div class="plano">90 dias<b>R$ 28</b></div><div class="plano">180 dias<b>R$ 50</b></div>
@@ -550,10 +579,10 @@ function saveConfig(){
 <input id="v-email" type="email" autocomplete="email" placeholder="Seu e-mail">
 <label for="v-senha">Senha</label>
 <input id="v-senha" type="password" autocomplete="current-password" placeholder="Sua senha">
-<button class="full" style="background:#e50914" onclick="veloraEntrar()">Entrar</button>
-<button class="full" style="background:#262626" onclick="veloraAbrirCadastro()">Criar conta</button>
-<button class="full" style="background:#128c4a" onclick="veloraWhats()">💬 Falar com o administrador no WhatsApp</button>
-<p id="v-msg"></p><small style="color:#999">Administrador: entre com o e-mail admin para abrir o painel.</small>
+<button class="full btn-entrar-main" onclick="veloraEntrar()">▶ Entrar</button>
+<button class="full btn-sec" onclick="veloraAbrirCadastro()">Criar conta</button>
+<button class="full btn-whats" onclick="veloraWhats()">💬 Falar com o administrador no WhatsApp</button>
+<p id="v-msg"></p><p class="rodape">Administrador: entre com o e-mail admin para abrir o painel.</p>
 </div>
 <div id="v-cadastro" style="display:none">
 <h2 style="margin:4px 0 2px">Criar sua conta</h2>
@@ -566,9 +595,9 @@ function saveConfig(){
 <input id="c-senha" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
 <label for="c-senha2">Confirmar senha</label>
 <input id="c-senha2" type="password" autocomplete="new-password" placeholder="Digite a senha de novo">
-<button class="full" style="background:#e50914" onclick="veloraCriarConta()">Criar conta</button>
-<button class="full" style="background:#262626" onclick="veloraVoltarLogin()">← Voltar para Entrar</button>
-<button class="full" style="background:#128c4a" onclick="veloraWhats()">💬 Falar com o administrador no WhatsApp</button>
+<button class="full btn-entrar-main" onclick="veloraCriarConta()">Criar conta</button>
+<button class="full btn-sec" onclick="veloraVoltarLogin()">← Voltar para Entrar</button>
+<button class="full btn-whats" onclick="veloraWhats()">💬 Falar com o administrador no WhatsApp</button>
 <p id="c-msg"></p>
 </div></div></div>
 
@@ -702,6 +731,10 @@ async function veloraBloquear(i){
  if(error)return alert('Não consegui atualizar: '+error.message);
  await vrender()}
 async function veloraSair(){if(sb)await sb.auth.signOut();location.reload()}
+
+/* Enter na entrada: login e cadastro */
+['v-email','v-senha'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();veloraEntrar()}})});
+['c-nome','c-email','c-senha','c-senha2'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();veloraCriarConta()}})});
 </script>
 </body>
 </html>

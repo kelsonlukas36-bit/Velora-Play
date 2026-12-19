@@ -224,7 +224,13 @@ main{padding:86px 4% 70px;max-width:1900px;margin:0 auto}
  .vbox .logo{font-size:32px}.vbox .bemvindo{font-size:22px}.planos{grid-template-columns:repeat(3,1fr)}
  .plano{padding:11px 4px;font-size:13px}.plano b{font-size:18px}}
 #velora-admin{position:fixed;inset:0;background:#050505;z-index:98;overflow:auto;padding:34px 4%;display:none}
-#velora-admin input,#velora-admin select{background:#111;border:1px solid #3a3a3a;color:#fff;border-radius:10px;padding:14px;width:100%;max-width:560px}
+#velora-admin input,#velora-admin select,#velora-admin textarea{background:#111;border:1px solid #3a3a3a;color:#fff;border-radius:10px;padding:14px;width:100%;max-width:560px}
+#velora-admin textarea{max-width:820px;min-height:170px;font-size:15px;line-height:1.5;resize:vertical}
+#admin-links .check{display:flex;gap:10px;align-items:flex-start;max-width:820px;margin:16px 0;color:#ddd;line-height:1.5}
+#admin-links .check input{width:auto;margin-top:3px;transform:scale(1.25)}
+#links-preview{max-width:980px;margin-top:18px}
+#links-msg{color:#ffb3b8;min-height:24px}
+#playerFrame{display:none;width:100%;aspect-ratio:16/9;max-height:68vh;border:0;background:#000}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:20px 0}
 .kpi{background:#160406;border:1px solid #3a0d10;border-radius:16px;padding:20px;color:var(--mut)}
 .kpi b{color:#fff;font-size:30px;display:block;margin-top:6px}
@@ -337,7 +343,7 @@ footer{padding:34px 4%;color:#777;border-top:1px solid #1c1c1c;font-size:14px}
       <p id="status"></p>
     </div>
 
-    <div id="playerWrap"><video id="player" controls playsinline></video><h2 id="tocando"></h2></div>
+    <div id="playerWrap"><video id="player" controls playsinline></video><iframe id="playerFrame" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe><h2 id="tocando"></h2></div>
 
     <div id="homeRows"></div>
   </section>
@@ -482,11 +488,11 @@ footer{padding:34px 4%;color:#777;border-top:1px solid #1c1c1c;font-size:14px}
 </div>
 
 <script>
-let itens=[],cat='inicio',tvFilter='Todos',listaFilter='Todos';
+let itens=[],itensServidor=[],itensUsuario=[],cat='inicio',tvFilter='Todos',listaFilter='Todos';
 let favs=JSON.parse(localStorage.velora_favs||'[]');
 const $=id=>document.getElementById(id);
 function esc(t){return String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function tipo(i){let g=(i.grupo+' '+i.nome).toLowerCase();
+function tipo(i){if(i.tipoCat)return i.tipoCat;let g=(i.grupo+' '+i.nome).toLowerCase();
  if(/filme|movie|vod|cinema/.test(g))return'filmes';
  if(/serie|série|temporada|episodio|episódio/.test(g))return'series';
  return'tv'}
@@ -550,18 +556,24 @@ function appsEscolher(btn,cardId){
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 
 /* ===== Lista autorizada do usuário ===== */
+function mesclarItens(){
+ let vistos=new Set();itens=[];
+ [...itensServidor,...itensUsuario].forEach(i=>{
+  if(!i||!i.url||vistos.has(i.url))return;vistos.add(i.url);itens.push(i)});
+ renderHome();if(cat=='tv')renderTV();if(['filmes','series','fav'].includes(cat))renderLista();
+}
 async function carregar(){
  $('status').textContent='Carregando...';
  try{
-  let t=await (await fetch($('url').value)).text();itens=[];
+  let t=await (await fetch($('url').value)).text();itensUsuario=[];
   let nome='',logo='',grupo='';
   t.split(/\r?\n/).forEach(l=>{
    if(l.startsWith('#EXTINF')){nome=l.split(',').pop().trim();logo=(l.match(/tvg-logo="([^"]*)"/)||[])[1]||'';grupo=(l.match(/group-title="([^"]*)"/)||[])[1]||''}
-   else if(l.startsWith('http')&&nome)itens.push({nome,logo,grupo,url:l.trim()});
+   else if(l.startsWith('http')&&nome)itensUsuario.push({nome,logo,grupo,url:l.trim()});
   });
   localStorage.velora_url=$('url').value;
-  $('status').textContent=itens.length+' itens carregados ✅';
-  renderHome();if(cat=='tv')renderTV();if(['filmes','series','fav'].includes(cat))renderLista();
+  $('status').textContent=itensUsuario.length+' itens da sua lista carregados ✅';
+  mesclarItens();
  }catch(e){$('status').textContent='Não consegui carregar esse link. Confira se ele é público e .m3u.'}
 }
 
@@ -688,10 +700,16 @@ function tocarIdx(idx){
  show('inicio');
  $('playerWrap').style.display='block';
  $('tocando').textContent=i.nome;
- let player=$('player'),u=i.url;
- if(window.Hls&&Hls.isSupported()&&u.includes('.m3u8')){let h=new Hls();h.loadSource(u);h.attachMedia(player)}
- else player.src=u;
- player.play().catch(()=>{});
+ let player=$('player'),frame=$('playerFrame'),u=i.url;
+ if(i.embed){
+  player.pause();player.removeAttribute('src');player.style.display='none';
+  frame.style.display='block';frame.src=u;
+ }else{
+  frame.removeAttribute('src');frame.style.display='none';player.style.display='block';
+  if(window.Hls&&Hls.isSupported()&&u.includes('.m3u8')){let h=new Hls();h.loadSource(u);h.attachMedia(player)}
+  else player.src=u;
+  player.play().catch(()=>{});
+ }
  $('playerWrap').scrollIntoView({behavior:'smooth'});
 }
 
@@ -747,10 +765,12 @@ function saveConfig(){
 
 <div id="velora-admin"><div class="logo">VELORA <span>PLAY</span></div><h1>👑 Administrador</h1>
 <div class="admin-tabs">
-<button class="on" onclick="veloraVoltarAdmin()">👑 Clientes</button>
+<button class="on" id="tab-clientes" onclick="veloraVoltarAdmin()">👑 Clientes</button>
+<button id="tab-links" onclick="veloraAbrirLinks()">🔗 Adicionar links</button>
 <button onclick="veloraVerApp()">👀 Ver app como cliente</button>
 </div>
 <p style="color:#aaa">Você está na área do administrador. Toque em “Ver app como cliente” para ver o layout completo sem sair da sua conta.</p>
+<div id="admin-clientes">
 <div class="kpis"><div class="kpi">Clientes<b id="k-clientes">0</b></div><div class="kpi">Ativos<b id="k-ativos">0</b></div>
 <div class="kpi">Total em planos ativos<b id="k-total">R$ 0</b></div></div>
 <input id="a-email" placeholder="E-mail do cliente"><br><br>
@@ -758,6 +778,18 @@ function saveConfig(){
 <option value="90|28">90 dias - R$ 28</option><option value="180|50">180 dias - R$ 50</option><option value="365|90">365 dias - R$ 90</option></select>
 <br><br><button class="btn-red" onclick="veloraLiberar()">✅ Liberar acesso</button>
 <table><thead><tr><th>Cliente</th><th>Plano</th><th>Vence</th><th>Status</th><th>Ação</th></tr></thead><tbody id="a-lista"></tbody></table>
+</div>
+<div id="admin-links" style="display:none">
+<h2>🔗 Adicionar links</h2>
+<p style="color:#aaa;max-width:820px;line-height:1.6">Cole um ou vários links, <b>um por linha</b>, sem precisar descrever nada. O sistema identifica sozinho se é <b>filme, série ou canal</b>, cria o título e coloca cada um no lugar certo do app. Aceita vídeo direto, transmissão ao vivo, YouTube/Vimeo/Dailymotion, player incorporado e lista autorizada — sempre por <b>https</b>.</p>
+<textarea id="links-texto" placeholder="Cole os links aqui, um por linha..."></textarea>
+<label class="check"><input type="checkbox" id="links-direitos"><span>Confirmo que tenho direito/autorização para exibir este conteúdo</span></label>
+<button class="btn-red" onclick="veloraAdicionarLinks()">✨ Identificar e adicionar</button>
+<p id="links-msg"></p>
+<div id="links-preview"></div>
+<h3 style="margin-top:34px">Conteúdo já adicionado</h3>
+<table><thead><tr><th>Título</th><th>Tipo</th><th>Categoria</th><th>Ação</th></tr></thead><tbody id="catalogo-lista"></tbody></table>
+</div>
 <div class="admin-btns">
 <button style="background:#e50914;color:#fff" onclick="veloraSair()">Sair da conta admin</button></div></div>
 <button id="btn-voltar-admin" onclick="veloraVoltarAdmin()">👑 Voltar ao admin</button>
@@ -787,12 +819,17 @@ async function veloraVoltarAdmin(){
  document.getElementById('velora-gate').style.display='none';
  document.getElementById('btn-voltar-admin').style.display='none';
  document.getElementById('velora-admin').style.display='block';
+ document.getElementById('admin-clientes').style.display='block';
+ document.getElementById('admin-links').style.display='none';
+ document.getElementById('tab-clientes').classList.add('on');
+ document.getElementById('tab-links').classList.remove('on');
  await vrender()}
 async function veloraVerApp(){
  if(!(await veloraExigirAdmin()))return;
  document.getElementById('velora-gate').style.display='none';
  document.getElementById('velora-admin').style.display='none';
  document.getElementById('btn-voltar-admin').style.display='block';
+ await veloraCarregarCatalogo();
  if(typeof show==='function')show('inicio');
  window.scrollTo(0,0)}
 function vmsg(t){document.getElementById('v-msg').textContent=t}
@@ -880,7 +917,7 @@ async function veloraDepoisLogin(user){
  await veloraSincronizarNome(user);
  let {data,error}=await sb.from('velora_clientes').select('*').eq('email',e).maybeSingle();
  if(!nome&&data&&data.nome){nome=data.nome;veloraSaudacao(nome,e)}
- if(!error&&data&&data.ativo&&data.vence&&new Date(data.vence)>new Date()){document.getElementById('velora-gate').style.display='none';vmsg('')}
+ if(!error&&data&&data.ativo&&data.vence&&new Date(data.vence)>new Date()){document.getElementById('velora-gate').style.display='none';vmsg('');await veloraCarregarCatalogo()}
  else vmsg((nome?('Olá, '+nome+'! '):'')+'Seu acesso ainda não foi liberado ou já venceu. Escolha um plano acima e fale com o administrador no WhatsApp para ele liberar seu e-mail.')}
 async function veloraLiberar(){
  if(!(await veloraExigirAdmin()))return alert('Área somente do administrador.');
@@ -914,6 +951,172 @@ async function veloraBloquear(i){
  if(error)return alert('Não consegui atualizar: '+error.message);
  await vrender()}
 async function veloraSair(){veloraEsconderAdmin();veloraUsuarioAtual=null;if(sb)await sb.auth.signOut();location.reload()}
+
+/* ===== Catalogo do servidor: Adicionar links (admin) ===== */
+let veloraCatalogo=[];
+const VELORA_FONTES_BLOQUEADAS=['nflixtv.cc','thepiratebay.org','1337x.to','yts.mx','rarbg.to'];
+function linksMsg(t){document.getElementById('links-msg').textContent=t}
+async function veloraAbrirLinks(){
+ if(!(await veloraExigirAdmin()))return;
+ document.getElementById('velora-gate').style.display='none';
+ document.getElementById('btn-voltar-admin').style.display='none';
+ document.getElementById('velora-admin').style.display='block';
+ document.getElementById('admin-clientes').style.display='none';
+ document.getElementById('admin-links').style.display='block';
+ document.getElementById('tab-clientes').classList.remove('on');
+ document.getElementById('tab-links').classList.add('on');
+ await veloraListarCatalogoAdmin();
+}
+function veloraEhEmbed(u){return /youtube-nocookie\.com\/embed|player\.vimeo\.com\/video|dailymotion\.com\/embed|\/embed[\/?]|[?&]embed=|player\./i.test(u)}
+async function veloraCarregarCatalogo(){
+ if(!sb)return;
+ try{
+  let {data,error}=await sb.from('velora_catalogo').select('*').eq('ativo',true).order('created_at',{ascending:false});
+  if(error)return;
+  veloraCatalogo=data||[];
+  itensServidor=veloraCatalogo.map(r=>({nome:r.titulo,grupo:r.categoria||'',tipoCat:r.tipo,url:r.url,logo:r.logo||'',embed:veloraEhEmbed(r.url)}));
+  if(typeof mesclarItens==='function')mesclarItens();
+ }catch(e){}
+}
+async function veloraListarCatalogoAdmin(){
+ if(!(await veloraExigirAdmin()))return;
+ let corpo=document.getElementById('catalogo-lista');
+ let {data,error}=await sb.from('velora_catalogo').select('*').order('created_at',{ascending:false});
+ if(error){
+  corpo.innerHTML='<tr><td colspan="4">⚠️ A tabela do catálogo ainda não existe. Rode o <b>banco.sql</b> atualizado no SQL Editor do Supabase (projeto velora-play) e volte aqui.</td></tr>';
+  return;
+ }
+ veloraCatalogo=data||[];
+ let nomes={filmes:'🎬 Filme',series:'🍿 Série',tv:'📺 Canal'};
+ corpo.innerHTML=veloraCatalogo.map(r=>`<tr><td><b>${vesc(r.titulo)}</b></td><td>${nomes[r.tipo]||vesc(r.tipo)}</td><td>${vesc(r.categoria||'—')}</td><td><button onclick="veloraExcluirCatalogo('${r.id}')">Excluir</button></td></tr>`).join('')
+  ||'<tr><td colspan="4">Nenhum link adicionado ainda.</td></tr>';
+}
+async function veloraExcluirCatalogo(id){
+ if(!(await veloraExigirAdmin()))return alert('Área somente do administrador.');
+ if(!confirm('Excluir este item do catálogo?'))return;
+ let {error}=await sb.from('velora_catalogo').delete().eq('id',id);
+ if(error)return alert('Não consegui excluir: '+error.message);
+ await veloraListarCatalogoAdmin();
+ await veloraCarregarCatalogo();
+}
+function veloraTituloLimpo(bruto,url){
+ let t=String(bruto||'').trim();
+ if(!t){
+  try{
+   let caminho=decodeURIComponent(new URL(url).pathname);
+   let partes=caminho.split('/').filter(Boolean);
+   t=partes.pop()||'';
+   if(/^(live|stream|index|watch|embed|video|player|playlist)(\.|$)/i.test(t)&&partes.length)t=partes.pop()+' '+t;
+  }catch(e){}
+ }
+ t=t.replace(/\.(mp4|webm|mov|m4v|m3u8|m3u)$/i,'')
+    .replace(/[-_+.]+/g,' ')
+    .replace(/\s+/g,' ')
+    .trim();
+ if(t)t=t.charAt(0).toUpperCase()+t.slice(1);
+ return t||'Sem título';
+}
+function veloraClassificar(texto,url,grupo){
+ let g=((grupo||'')+' '+texto+' '+url).toLowerCase();
+ if(/s\d{1,2}\s*e\d{1,3}|temporada|episodio|episódio|\bserie\b|série/.test(g))return'series';
+ if(/filme|movie|vod|cinema/.test(g))return'filmes';
+ if(/canal|channel|live|ao vivo|\btv\b/.test(g))return'tv';
+ if(/\.m3u8(\?|$)/i.test(url))return'tv';
+ return'filmes';
+}
+function veloraValidarUrl(bruta){
+ let texto=String(bruta||'').trim();
+ let iframe=texto.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+ if(iframe)texto=iframe[1].trim();
+ if(!texto)return{erro:'Linha vazia.'};
+ let u;
+ try{u=new URL(texto)}catch(e){return{erro:'Isso não é um link válido: '+texto.slice(0,60)}}
+ if(u.protocol==='http:')return{erro:'Link http não toca dentro do site https. Use a versão https dele: '+texto.slice(0,60)};
+ if(u.protocol!=='https:')return{erro:'Só aceito link https: '+texto.slice(0,60)};
+ if(u.username||u.password)return{erro:'Link com usuário/senha embutidos não é aceito (e nunca compartilhe esse tipo de link).'};
+ let host=u.hostname.toLowerCase().replace(/^www\./,'');
+ if(VELORA_FONTES_BLOQUEADAS.some(h=>host===h||host.endsWith('.'+h)))
+  return{erro:'Essa é uma fonte pirata conhecida e não pode entrar no VELORA PLAY: '+host};
+ return{url:u.toString(),u:u};
+}
+function veloraItemDeUrl(url,tituloBruto,grupo,logo){
+ let u=new URL(url),host=u.hostname.toLowerCase().replace(/^www\./,''),final=url,categoria=grupo||'';
+ let yt=url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/i);
+ let vm=url.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+ let dm=url.match(/dailymotion\.com\/(?:video\/|embed\/video\/)([\w]+)/i)||url.match(/dai\.ly\/([\w]+)/i);
+ if(yt){final='https://www.youtube-nocookie.com/embed/'+yt[1];categoria=categoria||'YouTube'}
+ else if(vm){final='https://player.vimeo.com/video/'+vm[1];categoria=categoria||'Vimeo'}
+ else if(dm){final='https://www.dailymotion.com/embed/video/'+dm[1];categoria=categoria||'Dailymotion'}
+ let titulo=veloraTituloLimpo(tituloBruto,url);
+ if(/^(watch|embed|video|player|index|live|stream)$/i.test(titulo))titulo=host.split('.')[0].toUpperCase()+' — vídeo';
+ let tipo=veloraClassificar(titulo,final,grupo);
+ if(!categoria)categoria={filmes:'Filmes',series:'Séries',tv:'TV ao vivo'}[tipo];
+ return{titulo:titulo,tipo:tipo,categoria:categoria,url:final,logo:logo||'',ativo:true};
+}
+async function veloraExpandirLinha(linha){
+ let v=veloraValidarUrl(linha);
+ if(v.erro)return{itens:[],erros:[v.erro]};
+ let url=v.url;
+ if(/\.m3u(\?|$)/i.test(url)){
+  let resposta;
+  try{resposta=await fetch(url)}catch(e){return{itens:[],erros:['Não consegui abrir essa lista. Confira se ela é pública e https: '+url.slice(0,60)]}}
+  if(!resposta.ok)return{itens:[],erros:['Essa lista respondeu erro '+resposta.status+': '+url.slice(0,60)]};
+  let texto=await resposta.text(),itens=[],erros=[],nome='',logo='',grupo='';
+  texto.split(/\r?\n/).forEach(l=>{
+   l=l.trim();
+   if(l.startsWith('#EXTINF')){
+    nome=l.split(',').pop().trim();
+    logo=(l.match(/tvg-logo="([^"]*)"/)||[])[1]||'';
+    grupo=(l.match(/group-title="([^"]*)"/)||[])[1]||'';
+   }else if(l&&!l.startsWith('#')){
+    let vv=veloraValidarUrl(l);
+    if(vv.erro)erros.push(vv.erro);
+    else itens.push(veloraItemDeUrl(vv.url,nome,grupo,logo));
+    nome='';logo='';grupo='';
+   }
+  });
+  if(!itens.length&&!erros.length)erros.push('Essa lista não tinha itens reconhecíveis: '+url.slice(0,60));
+  return{itens:itens,erros:erros.slice(0,5)};
+ }
+ return{itens:[veloraItemDeUrl(url,'','','')],erros:[]};
+}
+async function veloraAdicionarLinks(){
+ if(!(await veloraExigirAdmin()))return alert('Área somente do administrador.');
+ if(!document.getElementById('links-direitos').checked)
+  return linksMsg('⚠️ Marque a confirmação de direito/autorização para continuar.');
+ let linhas=document.getElementById('links-texto').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ if(!linhas.length)return linksMsg('Cole pelo menos um link, um por linha.');
+ linksMsg('Identificando '+linhas.length+' link(s)...');
+ let detectados=[],erros=[];
+ for(let linha of linhas){
+  let r=await veloraExpandirLinha(linha);
+  detectados.push(...r.itens);erros.push(...r.erros);
+ }
+ let vistos=new Set(),unicos=[];
+ detectados.forEach(i=>{if(!vistos.has(i.url)){vistos.add(i.url);unicos.push(i)}});
+ let nomes={filmes:'🎬 Filme',series:'🍿 Série',tv:'📺 Canal'};
+ document.getElementById('links-preview').innerHTML=
+  (unicos.length?'<h3>Prévia — o sistema separou assim:</h3><table><thead><tr><th>Título</th><th>Tipo</th><th>Categoria</th></tr></thead><tbody>'+
+   unicos.slice(0,100).map(i=>`<tr><td><b>${vesc(i.titulo)}</b></td><td>${nomes[i.tipo]}</td><td>${vesc(i.categoria)}</td></tr>`).join('')+
+   '</tbody></table>'+(unicos.length>100?'<p style="color:#aaa">…e mais '+(unicos.length-100)+' itens.</p>':''):'')+
+  (erros.length?'<p style="color:#ff8a8a;line-height:1.6">Recusados:<br>'+erros.map(vesc).join('<br>')+'</p>':'');
+ if(!unicos.length)return linksMsg('Nenhum link válido para adicionar. Veja os motivos acima.');
+ linksMsg('Salvando '+unicos.length+' item(ns) no catálogo...');
+ for(let k=0;k<unicos.length;k+=200){
+  let {error}=await sb.from('velora_catalogo').upsert(unicos.slice(k,k+200),{onConflict:'url',ignoreDuplicates:true});
+  if(error){
+   if(/velora_catalogo|relation|does not exist|schema cache/i.test(error.message||''))
+    return linksMsg('⚠️ A tabela do catálogo ainda não existe. Rode o banco.sql atualizado no SQL Editor do Supabase (projeto velora-play) e aperte o botão de novo — os links continuam colados aqui.');
+   return linksMsg('Não consegui salvar: '+error.message);
+  }
+ }
+ document.getElementById('links-texto').value='';
+ document.getElementById('links-direitos').checked=false;
+ let c={filmes:0,series:0,tv:0};unicos.forEach(i=>c[i.tipo]++);
+ linksMsg('✅ Adicionado e organizado: '+c.filmes+' filme(s), '+c.series+' série(s), '+c.tv+' canal(is). Já aparece para os clientes liberados.');
+ await veloraListarCatalogoAdmin();
+ await veloraCarregarCatalogo();
+}
 
 /* Enter na entrada: login e cadastro */
 ['v-email','v-senha'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();veloraEntrar()}})});

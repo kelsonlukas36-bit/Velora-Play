@@ -75,14 +75,8 @@ main{padding:86px 4% 70px;max-width:1900px;margin:0 auto}
  padding:8px 44px 8px 14px;font-size:15px}
 .hero-badge{color:#ffb3b8;font-weight:800;font-size:14px;margin-bottom:6px}
 
-/* ===== Carregar lista ===== */
-.loadbox{margin:26px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;
- display:flex;gap:14px;flex-wrap:wrap;align-items:center}
-.loadbox h3{margin:0;font-size:18px;width:100%}
-.loadbox p{margin:0;color:var(--mut);width:100%;font-size:14px}
-.loadbox input{flex:1;min-width:260px;background:#0d0d0d;border:1px solid #3a3a3a;color:#fff;border-radius:10px;padding:14px;font-size:15px}
+/* ===== Botão vermelho ===== */
 .btn-red{background:var(--red);color:#fff;border:0;font-weight:800;font-size:16px;padding:14px 28px;border-radius:10px}
-#status{color:#ffb3b8;font-size:14px;width:100%;margin:0}
 
 /* ===== Player ===== */
 #playerWrap{display:none;margin:24px 0;background:#000;border:1px solid #2c0a0d;border-radius:18px;overflow:hidden}
@@ -326,7 +320,7 @@ footer{padding:34px 4%;color:#777;border-top:1px solid #1c1c1c;font-size:14px}
         <span class="kicker">VELORA PLAY</span>
         <div class="hero-badge" id="heroBadge" style="margin-top:16px">Seu player moderno, preto e vermelho</div>
         <h1 id="heroTitle">Seu cinema,<br><em>do seu jeito.</em></h1>
-        <p id="heroDesc">TV ao vivo, filmes e séries da sua lista legal/autorizada em um só lugar, com tela estilo cinema, Top 10 e Minha Lista.</p>
+        <p id="heroDesc">TV ao vivo, filmes e séries do VELORA PLAY em um só lugar, com tela estilo cinema, Top 10 e Minha Lista.</p>
         <div class="hero-btns">
           <button class="btn-play" onclick="heroPlay()">▶ Reproduzir</button>
           <button class="btn-info" onclick="openNews()">ⓘ Mais informações</button>
@@ -335,13 +329,6 @@ footer{padding:34px 4%;color:#777;border-top:1px solid #1c1c1c;font-size:14px}
       <div class="hero-meta" id="heroMeta">VELORA PLAY</div>
     </div>
 
-    <div class="loadbox">
-      <h3>📺 Sua lista legal/autorizada</h3>
-      <p>Cole o link da sua lista (.m3u) autorizada e aperte carregar. O conteúdo exibido vem somente dessa lista.</p>
-      <input id="url" placeholder="https://.../lista.m3u">
-      <button class="btn-red" onclick="carregar()">▶ Carregar lista</button>
-      <p id="status"></p>
-    </div>
 
     <div id="playerWrap"><video id="player" controls playsinline></video><iframe id="playerFrame" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe><h2 id="tocando"></h2></div>
 
@@ -351,7 +338,7 @@ footer{padding:34px 4%;color:#777;border-top:1px solid #1c1c1c;font-size:14px}
   <!-- ===== TV AO VIVO ===== -->
   <section class="view" id="view-tv">
     <h1 class="page-title">TV ao vivo</h1>
-    <p class="page-sub">Canais da sua lista autorizada, organizados por categoria.</p>
+    <p class="page-sub">Canais do VELORA PLAY, organizados por categoria.</p>
     <div class="pills" id="tvPills"></div>
     <div class="tv-layout">
       <div class="spot" id="tvSpot"></div>
@@ -457,13 +444,13 @@ footer{padding:34px 4%;color:#777;border-top:1px solid #1c1c1c;font-size:14px}
           <option>Automático</option><option>HTML5</option><option>HLS</option>
         </select>
       </label>
-      <p style="color:var(--mut);font-size:14px">As configurações ficam salvas neste aparelho. Sua lista continua sendo carregada na tela Início.</p>
+      <p style="color:var(--mut);font-size:14px">As configurações ficam salvas neste aparelho.</p>
       <button class="btn-red" onclick="openNews()">✨ Ver novidades do VELORA</button>
     </div>
   </section>
 </main>
 
-<footer>VELORA PLAY — player para conteúdo legal/autorizado carregado pelo usuário.</footer>
+<footer>VELORA PLAY — seu cinema, do seu jeito.</footer>
 
 <!-- ===== Modal de novidades ===== -->
 <div class="modal" id="newsModal" onclick="if(event.target===this)closeNews()">
@@ -481,14 +468,14 @@ footer{padding:34px 4%;color:#777;border-top:1px solid #1c1c1c;font-size:14px}
         <li>TV ao vivo com filtros, destaque e guia de programação</li>
         <li>Busca rápida, Minha Lista e menu de perfil</li>
       </ul>
-      <p>Entre com sua conta, carregue sua lista legal/autorizada e aproveite em qualquer aparelho.</p>
+      <p>Entre com sua conta e aproveite em qualquer aparelho.</p>
       <button class="btn-red" onclick="closeNews()">Fechar</button>
     </div>
   </div>
 </div>
 
 <script>
-let itens=[],itensServidor=[],itensUsuario=[],cat='inicio',tvFilter='Todos',listaFilter='Todos';
+let itens=[],itensServidor=[],cat='inicio',tvFilter='Todos',listaFilter='Todos';
 let favs=JSON.parse(localStorage.velora_favs||'[]');
 const $=id=>document.getElementById(id);
 function esc(t){return String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -555,28 +542,13 @@ function appsEscolher(btn,cardId){
 }
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 
-/* ===== Lista autorizada do usuário ===== */
+/* ===== Catálogo do servidor (adicionado só pelo administrador) ===== */
 function mesclarItens(){
  let vistos=new Set();itens=[];
- [...itensServidor,...itensUsuario].forEach(i=>{
+ [...itensServidor].forEach(i=>{
   if(!i||!i.url||vistos.has(i.url))return;vistos.add(i.url);itens.push(i)});
  renderHome();if(cat=='tv')renderTV();if(['filmes','series','fav'].includes(cat))renderLista();
 }
-async function carregar(){
- $('status').textContent='Carregando...';
- try{
-  let t=await (await fetch($('url').value)).text();itensUsuario=[];
-  let nome='',logo='',grupo='';
-  t.split(/\r?\n/).forEach(l=>{
-   if(l.startsWith('#EXTINF')){nome=l.split(',').pop().trim();logo=(l.match(/tvg-logo="([^"]*)"/)||[])[1]||'';grupo=(l.match(/group-title="([^"]*)"/)||[])[1]||''}
-   else if(l.startsWith('http')&&nome)itensUsuario.push({nome,logo,grupo,url:l.trim()});
-  });
-  localStorage.velora_url=$('url').value;
-  $('status').textContent=itensUsuario.length+' itens da sua lista carregados ✅';
-  mesclarItens();
- }catch(e){$('status').textContent='Não consegui carregar esse link. Confira se ele é público e .m3u.'}
-}
-
 /* ===== Cards ===== */
 function thumb(i){return i.logo?`<img src="${esc(i.logo)}" alt="" loading="lazy" onerror="this.remove()">`
  :`<div class="ph">VELORA <b>PLAY</b></div>`}
@@ -592,9 +564,9 @@ function cardHTML(i){
    </div></div></div>`;
 }
 function placeholderCards(n,label){
- return Array.from({length:n},(_,k)=>`<div class="card" onclick="document.querySelector('.loadbox').scrollIntoView({behavior:'smooth'})">
+ return Array.from({length:n},(_,k)=>`<div class="card">
   <div class="thumb"><div class="ph">VELORA <b>PLAY</b></div></div>
-  <div class="meta"><b>${label} ${k+1}</b><small>Carregue sua lista autorizada</small>
+  <div class="meta"><b>${label} ${k+1}</b><small>Em breve no VELORA PLAY</small>
   <div class="acts"><button class="iconbtn play">▶</button><button class="iconbtn">＋</button><button class="iconbtn">⌄</button></div>
   </div></div>`).join('');
 }
@@ -617,9 +589,9 @@ function renderHome(){
  let filmes=byCat('filmes'),series=byCat('series'),tv=byCat('tv'),fav=byCat('fav');
  let destaque=filmes[0]||series[0]||tv[0];
  if(destaque){
-  $('heroBadge').textContent='#1 em destaque na sua lista';
+  $('heroBadge').textContent='#1 em destaque no VELORA PLAY';
   $('heroTitle').textContent=destaque.nome;
-  $('heroDesc').textContent=(destaque.grupo?destaque.grupo+' • ':'')+'Disponível na sua lista autorizada. Aperte Reproduzir para assistir agora.';
+  $('heroDesc').textContent=(destaque.grupo?destaque.grupo+' • ':'')+'Disponível no VELORA PLAY. Aperte Reproduzir para assistir agora.';
   $('heroMeta').textContent=destaque.grupo||'VELORA PLAY';
  }
  $('homeRows').innerHTML=
@@ -633,9 +605,9 @@ function renderHome(){
 function heroPlay(){
  let d=byCat('filmes')[0]||byCat('series')[0]||byCat('tv')[0];
  if(d)tocarIdx(itens.indexOf(d));
- else document.querySelector('.loadbox').scrollIntoView({behavior:'smooth'});
+ else openNews();
 }
-function detalhes(idx){let i=itens[idx];if(i)alert(i.nome+(i.grupo?'\n'+i.grupo:'')+'\n\nConteúdo da sua lista autorizada.')}
+function detalhes(idx){let i=itens[idx];if(i)alert(i.nome+(i.grupo?'\n'+i.grupo:'')+'\n\nConteúdo do VELORA PLAY.')}
 
 /* ===== TV ao vivo ===== */
 function renderTV(){
@@ -652,7 +624,7 @@ function renderTV(){
    <div class="logo-ch">${d.logo?`<img src="${esc(d.logo)}" alt="" onerror="this.remove()">`:'VELORA<br>PLAY'}</div>
    <div class="tags"><span class="tag live">● NO AR</span><span class="tag">${esc(d.grupo||'TV ao vivo')}</span><span class="tag">HD</span></div>
    <h2>${esc(d.nome)}</h2>
-   <p>Canal da sua lista autorizada. Aperte Assistir ao vivo para reproduzir agora.</p>
+   <p>Canal do VELORA PLAY. Aperte Assistir ao vivo para reproduzir agora.</p>
    <div class="hero-btns"><button class="btn-play" onclick="tocarIdx(${itens.indexOf(d)})">▶ Assistir ao vivo</button>
    <button class="iconbtn ${favs.includes(d.url)?'faved':''}" title="Minha Lista" onclick="favIdx(${itens.indexOf(d)});renderTV()">＋</button></div>
   </div>`
@@ -660,17 +632,17 @@ function renderTV(){
    <div class="logo-ch">VELORA<br>PLAY</div>
    <div class="tags"><span class="tag live">● TV AO VIVO</span><span class="tag">HD</span></div>
    <h2>Seus canais, em tela cheia.</h2>
-   <p>Carregue sua lista legal/autorizada na tela Início e os canais aparecem aqui, com filtros e guia de programação.</p>
-   <div class="hero-btns"><button class="btn-play" onclick="show('inicio')">▶ Carregar minha lista</button></div>
+   <p>Os canais do VELORA PLAY aparecem aqui, com filtros e guia de programação.</p>
+   <div class="hero-btns"><button class="btn-play" onclick="show('inicio')">▶ Voltar ao Início</button></div>
   </div>`;
  $('epgBox').style.display=$('epg').checked?'block':'none';
  $('epgList').innerHTML=lista.length?lista.slice(0,8).map(i=>`
    <div class="epg-item" onclick="tocarIdx(${itens.indexOf(i)})">
     <div><b>${esc(i.nome)}</b><small>${esc(i.grupo||'TV ao vivo')}</small></div>
     <span class="when">● AO VIVO</span></div>`).join('')
-  :`<div class="empty">Nenhum canal ainda.<br>Carregue sua lista autorizada.</div>`;
+  :`<div class="empty">Nenhum canal ainda.<br>Novidades em breve.</div>`;
  $('tvGrid').innerHTML=lista.length?lista.slice(0,120).map(cardHTML).join('')
-  :`<div class="empty" style="grid-column:1/-1">Nenhum canal carregado. Volte ao Início e carregue sua lista legal/autorizada.</div>`;
+  :`<div class="empty" style="grid-column:1/-1">Nenhum canal aqui ainda. Novidades em breve no VELORA PLAY.</div>`;
 }
 
 /* ===== Filmes / Séries / Minha Lista ===== */
@@ -678,8 +650,8 @@ function renderLista(){
  let nomes={filmes:'Filmes',series:'Séries',fav:'Minha Lista'};
  $('titulo').textContent=nomes[cat]||'';
  let arr=byCat(cat);
- $('listaSub').textContent=arr.length?arr.length+' itens da sua lista autorizada'
-  :'Carregue sua lista autorizada na tela Início para ver o conteúdo aqui.';
+ $('listaSub').textContent=arr.length?arr.length+' itens no VELORA PLAY'
+  :'Nenhum item aqui ainda. Novidades em breve no VELORA PLAY.';
  let grupos=['Todos',...new Set(arr.map(i=>i.grupo).filter(Boolean))].slice(0,9);
  if(!grupos.includes(listaFilter))listaFilter='Todos';
  $('listaPills').innerHTML=grupos.map(g=>
@@ -723,7 +695,7 @@ function saveConfig(){
  $('parental').checked=!!c.parental;
  $('epg').checked=c.epg!==false;
  if(c.player)$('playertype').value=c.player;
- $('url').value=localStorage.velora_url||'';
+ try{localStorage.removeItem('velora_url')}catch(e){}
  renderHome();
 })();
 </script>

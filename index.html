@@ -228,6 +228,13 @@ td,th{border-bottom:1px solid #2a2a2a;padding:12px 10px;text-align:left}
 td button{background:#222;color:#fff;border:1px solid #444;border-radius:8px;padding:8px 16px}
 .admin-btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
 .admin-btns button{border:0;border-radius:10px;padding:14px 24px;font-weight:800;font-size:15px}
+.admin-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 6px}
+.admin-tabs button{border:1px solid #3a3a3a;background:#161616;color:#eee;border-radius:999px;padding:13px 24px;font-weight:800;font-size:16px;cursor:pointer}
+.admin-tabs button.on{background:#e50914;border-color:#e50914;color:#fff}
+.admin-tabs button:hover{border-color:#e50914}
+#btn-voltar-admin{display:none;position:fixed;right:22px;bottom:22px;z-index:97;background:linear-gradient(180deg,#f6121d,#b20710);color:#fff;border:0;border-radius:999px;padding:16px 26px;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 12px 34px rgba(229,9,20,.45)}
+#btn-voltar-admin:hover{transform:translateY(-2px)}
+@media(max-width:640px){#btn-voltar-admin{right:14px;bottom:14px;padding:14px 20px;font-size:15px}.admin-tabs button{flex:1;padding:13px 10px}}
 footer{padding:34px 4%;color:#777;border-top:1px solid #1c1c1c;font-size:14px}
 
 @media(max-width:980px){.tv-layout{grid-template-columns:1fr}nav{display:none}.searchbox input{width:96px}}
@@ -602,6 +609,11 @@ function saveConfig(){
 </div></div></div>
 
 <div id="velora-admin"><div class="logo">VELORA <span>PLAY</span></div><h1>👑 Administrador</h1>
+<div class="admin-tabs">
+<button class="on" onclick="veloraVoltarAdmin()">👑 Clientes</button>
+<button onclick="veloraVerApp()">👀 Ver app como cliente</button>
+</div>
+<p style="color:#aaa">Você está na área do administrador. Toque em “Ver app como cliente” para ver o layout completo sem sair da sua conta.</p>
 <div class="kpis"><div class="kpi">Clientes<b id="k-clientes">0</b></div><div class="kpi">Ativos<b id="k-ativos">0</b></div>
 <div class="kpi">Total em planos ativos<b id="k-total">R$ 0</b></div></div>
 <input id="a-email" placeholder="E-mail do cliente"><br><br>
@@ -610,13 +622,42 @@ function saveConfig(){
 <br><br><button class="btn-red" onclick="veloraLiberar()">✅ Liberar acesso</button>
 <table><thead><tr><th>Cliente</th><th>Plano</th><th>Vence</th><th>Status</th><th>Ação</th></tr></thead><tbody id="a-lista"></tbody></table>
 <div class="admin-btns">
-<button style="background:#262626;color:#fff" onclick="document.getElementById('velora-admin').style.display='none'">Voltar ao app</button>
 <button style="background:#e50914;color:#fff" onclick="veloraSair()">Sair da conta admin</button></div></div>
+<button id="btn-voltar-admin" onclick="veloraVoltarAdmin()">👑 Voltar ao admin</button>
 
 <script>
 const SUPABASE_URL='https://rpuhyicmiqhguffhvhwd.supabase.co';const SUPABASE_ANON_KEY='sb_publishable_RcKBNnVqpaR2751C4BeWUQ_mQVCkdjT';const WHATSAPP_ADMIN='5561993716272';const VELORA_ADMIN='kelsonlukas36@gmail.com';const sb=(window.supabase&&SUPABASE_URL.startsWith('http'))?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 
 let vclientes=[];
+let veloraUsuarioAtual=null;
+function veloraEhAdmin(user){return !!user&&String(user.email||'').trim().toLowerCase()===VELORA_ADMIN}
+function veloraEsconderAdmin(){
+ document.getElementById('velora-admin').style.display='none';
+ document.getElementById('btn-voltar-admin').style.display='none'}
+async function veloraExigirAdmin(){
+ /* Area administrativa: SOMENTE o e-mail admin autenticado.
+    Cliente novo ou liberado nunca ve o painel nem o botao de voltar. */
+ if(!sb){veloraEsconderAdmin();return false}
+ try{
+  let {data,error}=await sb.auth.getUser();
+  let user=data&&data.user;
+  if(!error&&veloraEhAdmin(user)){veloraUsuarioAtual=user;return true}
+ }catch(err){}
+ veloraEsconderAdmin();
+ return false}
+async function veloraVoltarAdmin(){
+ if(!(await veloraExigirAdmin()))return;
+ document.getElementById('velora-gate').style.display='none';
+ document.getElementById('btn-voltar-admin').style.display='none';
+ document.getElementById('velora-admin').style.display='block';
+ await vrender()}
+async function veloraVerApp(){
+ if(!(await veloraExigirAdmin()))return;
+ document.getElementById('velora-gate').style.display='none';
+ document.getElementById('velora-admin').style.display='none';
+ document.getElementById('btn-voltar-admin').style.display='block';
+ if(typeof show==='function')show('inicio');
+ window.scrollTo(0,0)}
 function vmsg(t){document.getElementById('v-msg').textContent=t}
 function cmsg(t){document.getElementById('c-msg').textContent=t}
 function veloraAbrirCadastro(){
@@ -693,16 +734,19 @@ async function veloraEntrar(){
  if(error)return vmsg('E-mail ou senha incorretos. Se ainda não tem conta, toque em Criar conta.');
  await veloraDepoisLogin(data.user)}
 async function veloraDepoisLogin(user){
+ veloraUsuarioAtual=user;
  let e=(user.email||'').toLowerCase();
  let nome=veloraNomeDoUsuario(user);
  veloraSaudacao(nome,e);
- if(e===VELORA_ADMIN){document.getElementById('velora-gate').style.display='none';document.getElementById('velora-admin').style.display='block';await vrender();return}
+ if(veloraEhAdmin(user)){await veloraVoltarAdmin();return}
+ veloraEsconderAdmin();
  await veloraSincronizarNome(user);
  let {data,error}=await sb.from('velora_clientes').select('*').eq('email',e).maybeSingle();
  if(!nome&&data&&data.nome){nome=data.nome;veloraSaudacao(nome,e)}
  if(!error&&data&&data.ativo&&data.vence&&new Date(data.vence)>new Date()){document.getElementById('velora-gate').style.display='none';vmsg('')}
  else vmsg((nome?('Olá, '+nome+'! '):'')+'Seu acesso ainda não foi liberado ou já venceu. Escolha um plano acima e fale com o administrador no WhatsApp para ele liberar seu e-mail.')}
 async function veloraLiberar(){
+ if(!(await veloraExigirAdmin()))return alert('Área somente do administrador.');
  let e=document.getElementById('a-email').value.trim().toLowerCase();if(!e)return alert('Digite o e-mail do cliente');
  let [dias,valor]=document.getElementById('a-plano').value.split('|').map(Number);
  let vence=new Date(Date.now()+dias*864e5).toISOString();
@@ -713,6 +757,7 @@ async function veloraLiberar(){
  if(error)return alert('Não consegui liberar: '+error.message);
  await vrender();alert('Acesso liberado para '+((existente&&existente.nome)?existente.nome+' ('+e+')':e))}
 async function vrender(){
+ if(!(await veloraExigirAdmin()))return;
  let {data,error}=await sb.from('velora_clientes').select('*').order('created_at',{ascending:false});
  if(error){alert('Não consegui carregar os clientes: '+error.message);return}
  vclientes=data||[];
@@ -726,11 +771,12 @@ async function vrender(){
   return `<tr><td><b>${vesc(c.nome||'Sem nome')}</b><br><small style="color:#999">${vesc(c.email)}</small></td><td>${c.plano_dias?c.plano_dias+' dias - R$ '+c.valor:'—'}</td><td>${c.vence?new Date(c.vence).toLocaleDateString('pt-BR'):'—'}</td><td>${status}</td><td><button onclick="veloraBloquear(${i})">${c.ativo?'Bloquear':'Desbloquear'}</button></td></tr>`}).join('')
   ||'<tr><td colspan="5">Nenhum cliente cadastrado ainda.</td></tr>'}
 async function veloraBloquear(i){
+ if(!(await veloraExigirAdmin()))return alert('Área somente do administrador.');
  let c=vclientes[i];
  let {error}=await sb.from('velora_clientes').update({ativo:!c.ativo}).eq('email',c.email);
  if(error)return alert('Não consegui atualizar: '+error.message);
  await vrender()}
-async function veloraSair(){if(sb)await sb.auth.signOut();location.reload()}
+async function veloraSair(){veloraEsconderAdmin();veloraUsuarioAtual=null;if(sb)await sb.auth.signOut();location.reload()}
 
 /* Enter na entrada: login e cadastro */
 ['v-email','v-senha'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();veloraEntrar()}})});

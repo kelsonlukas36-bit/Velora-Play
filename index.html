@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VELORA PLAY</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+:root{--red:#e50914;--bg:#050505;--panel:#141414;--panel2:#1c1c1c;--line:#2a2a2a;--mut:#b3b3b3}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,Helvetica,sans-serif;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+::-webkit-scrollbar{height:8px;width:10px}::-webkit-scrollbar-thumb{background:#3a0d10;border-radius:8px}::-webkit-scrollbar-track{background:#0a0a0a}
+
+/* ===== Barra superior ===== */
+header{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;gap:26px;
+ padding:14px 4%;background:linear-gradient(180deg,rgba(0,0,0,.92),rgba(0,0,0,.65) 70%,transparent);transition:background .3s}
+header.solid{background:rgba(5,5,5,.96);border-bottom:1px solid #1f1f1f}
+.logo{font-size:29px;font-weight:900;letter-spacing:1px;color:var(--red);white-space:nowrap;text-shadow:0 2px 18px rgba(229,9,20,.45)}
+.logo span{color:#fff}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:none;border:0;color:#e5e5e5;font-size:15px;padding:8px 12px;border-radius:999px}
+nav button:hover{color:#fff;background:rgba(255,255,255,.08)}
+nav button.on{background:#fff;color:#000;font-weight:700}
+.hright{margin-left:auto;display:flex;align-items:center;gap:14px}
+.searchbox{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.7);border:1px solid #444;border-radius:999px;padding:7px 14px}
+.searchbox input{background:none;border:0;outline:0;color:#fff;width:150px;font-size:14px}
+.btn-entrar{background:var(--red);color:#fff;border:0;font-weight:700;font-size:15px;padding:9px 22px;border-radius:8px}
+.btn-entrar:hover{background:#f6121d}
+.avatar{width:38px;height:38px;border-radius:8px;border:0;background:linear-gradient(135deg,#e50914,#5c0006);
+ color:#fff;font-size:19px;display:flex;align-items:center;justify-content:center}
+.profile-wrap{position:relative}
+.profile-menu{position:absolute;right:0;top:48px;width:250px;background:rgba(8,8,8,.97);border:1px solid #333;
+ border-radius:6px;padding:10px 0;display:none;box-shadow:0 18px 50px rgba(0,0,0,.8)}
+.profile-menu.open{display:block}
+.profile-menu button{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;color:#e5e5e5;
+ text-align:left;padding:11px 18px;font-size:15px}
+.profile-menu button:hover{text-decoration:underline;background:rgba(255,255,255,.05)}
+.profile-menu hr{border:0;border-top:1px solid #2c2c2c;margin:8px 0}
+.profile-menu small{display:block;padding:4px 18px 10px;color:var(--mut)}
+
+main{padding:86px 4% 70px;max-width:1900px;margin:0 auto}
+.view{display:none}.view.on{display:block;animation:fade .35s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== Hero ===== */
+.hero{position:relative;border-radius:22px;overflow:hidden;min-height:56vh;display:flex;align-items:flex-end;
+ background:
+  radial-gradient(900px 480px at 82% 8%,rgba(229,9,20,.5),transparent 60%),
+  radial-gradient(700px 500px at 8% 90%,rgba(120,0,10,.55),transparent 60%),
+  linear-gradient(115deg,#1a0204 0%,#0a0a12 45%,#20060a 100%);
+ border:1px solid #2c0a0d;box-shadow:0 30px 80px rgba(0,0,0,.65)}
+.hero::after{content:"VELORA";position:absolute;right:-10px;top:6%;font-size:19vw;font-weight:900;letter-spacing:4px;
+ color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.07);pointer-events:none;line-height:1}
+.hero-in{position:relative;z-index:2;padding:44px;max-width:720px}
+.hero .kicker{display:inline-block;background:rgba(229,9,20,.16);border:1px solid rgba(229,9,20,.55);color:#ff8f96;
+ padding:5px 14px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:2px}
+.hero h1{font-size:clamp(38px,5.4vw,72px);line-height:1.02;margin:18px 0 12px;font-weight:900}
+.hero h1 em{color:var(--red);font-style:normal}
+.hero p{color:#e8e8e8;font-size:17px;line-height:1.55;margin:0 0 26px;max-width:560px;text-shadow:0 2px 12px #000}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn-play{background:#fff;color:#000;border:0;font-size:18px;font-weight:800;padding:13px 34px;border-radius:9px}
+.btn-play:hover{background:rgba(255,255,255,.78)}
+.btn-info{background:rgba(109,109,110,.65);color:#fff;border:0;font-size:18px;font-weight:700;padding:13px 30px;border-radius:9px}
+.btn-info:hover{background:rgba(109,109,110,.45)}
+.hero-meta{position:absolute;right:0;bottom:64px;z-index:2;background:rgba(0,0,0,.45);border-left:3px solid #fff;
+ padding:8px 44px 8px 14px;font-size:15px}
+.hero-badge{color:#ffb3b8;font-weight:800;font-size:14px;margin-bottom:6px}
+
+/* ===== Carregar lista ===== */
+.loadbox{margin:26px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;
+ display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.loadbox h3{margin:0;font-size:18px;width:100%}
+.loadbox p{margin:0;color:var(--mut);width:100%;font-size:14px}
+.loadbox input{flex:1;min-width:260px;background:#0d0d0d;border:1px solid #3a3a3a;color:#fff;border-radius:10px;padding:14px;font-size:15px}
+.btn-red{background:var(--red);color:#fff;border:0;font-weight:800;font-size:16px;padding:14px 28px;border-radius:10px}
+#status{color:#ffb3b8;font-size:14px;width:100%;margin:0}
+
+/* ===== Player ===== */
+#playerWrap{display:none;margin:24px 0;background:#000;border:1px solid #2c0a0d;border-radius:18px;overflow:hidden}
+#playerWrap video{width:100%;max-height:68vh;background:#000;display:block}
+#tocando{padding:14px 20px;margin:0;font-size:20px}
+
+/* ===== Fileiras e cards ===== */
+.row{margin-top:38px}
+.row h2{font-size:clamp(20px,2vw,27px);margin:0 0 14px;font-weight:800}
+.row h2 small{color:var(--mut);font-size:14px;font-weight:400;margin-left:8px}
+.track{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 16px;scroll-snap-type:x proximity}
+.card{flex:0 0 clamp(230px,23vw,340px);scroll-snap-align:start;background:var(--panel2);border-radius:12px;overflow:hidden;
+ cursor:pointer;transition:transform .25s,box-shadow .25s;border:1px solid #222}
+.card:hover{transform:scale(1.045);box-shadow:0 18px 44px rgba(0,0,0,.75);z-index:3;border-color:#4a1114}
+.card .thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#2b0508,#101018 60%,#1d0306);display:flex;
+ align-items:center;justify-content:center;overflow:hidden;position:relative}
+.card .thumb img{width:100%;height:100%;object-fit:cover}
+.card .thumb .ph{font-weight:900;letter-spacing:2px;color:rgba(255,255,255,.28);font-size:21px;text-align:center;padding:10px}
+.card .thumb .ph b{color:var(--red)}
+.card .meta{padding:12px 14px}
+.card .meta b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .meta small{color:var(--mut)}
+.card .acts{display:flex;gap:8px;margin-top:10px}
+.iconbtn{width:36px;height:36px;border-radius:50%;border:2px solid #777;background:rgba(0,0,0,.55);color:#fff;font-size:15px;
+ display:flex;align-items:center;justify-content:center}
+.iconbtn:hover{border-color:#fff}
+.iconbtn.play{background:#fff;color:#000;border-color:#fff}
+.iconbtn.faved{border-color:var(--red);color:#ff5964}
+
+/* ===== Top 10 ===== */
+.top10{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 18px}
+.t10{flex:0 0 auto;display:flex;align-items:flex-end;cursor:pointer}
+.t10 .num{font-size:clamp(130px,15vw,215px);font-weight:900;line-height:.78;color:#000;
+ -webkit-text-stroke:4px #595959;margin-right:-26px;position:relative;z-index:1;transition:-webkit-text-stroke-color .25s}
+.t10:hover .num{-webkit-text-stroke-color:var(--red)}
+.t10 .poster{width:clamp(120px,12.5vw,175px);aspect-ratio:2/3;border-radius:10px;overflow:hidden;position:relative;z-index:2;
+ background:linear-gradient(160deg,#33060a,#0d0d16 65%,#20040a);border:1px solid #2c2c2c;
+ display:flex;align-items:center;justify-content:center;transition:transform .25s}
+.t10:hover .poster{transform:scale(1.05)}
+.t10 .poster img{width:100%;height:100%;object-fit:cover}
+.t10 .poster .ph{font-weight:900;letter-spacing:2px;color:rgba(255,255,255,.3);text-align:center;padding:8px;font-size:15px}
+.t10 .poster .ph b{color:var(--red)}
+
+/* ===== TV ao vivo ===== */
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 22px}
+.pill{background:#1d1d1d;color:#e5e5e5;border:1px solid #333;border-radius:999px;padding:10px 20px;font-size:15px}
+.pill:hover{border-color:#777}
+.pill.on{background:#fff;color:#000;font-weight:800;border-color:#fff}
+.pill .live{color:var(--red);font-weight:900;font-size:12px;margin-left:6px}
+.pill.on .live{color:var(--red)}
+.tv-layout{display:grid;grid-template-columns:1.9fr 1fr;gap:22px;align-items:start}
+.spot{position:relative;border-radius:20px;overflow:hidden;min-height:420px;display:flex;align-items:flex-end;
+ background:radial-gradient(760px 420px at 85% 0%,rgba(229,9,20,.45),transparent 60%),linear-gradient(120deg,#1c0306,#0a0a12 55%,#1d0409);
+ border:1px solid #2c0a0d}
+.spot-in{padding:36px;position:relative;z-index:2}
+.spot .tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tag{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700}
+.tag.live{background:rgba(229,9,20,.2);border-color:var(--red);color:#ff8f96}
+.spot h2{font-size:clamp(30px,3.6vw,52px);margin:0 0 10px;line-height:1.08;max-width:640px}
+.spot p{color:#ddd;max-width:560px;line-height:1.5}
+.spot .logo-ch{width:104px;height:104px;border-radius:24px;background:rgba(229,9,20,.14);border:1px solid rgba(229,9,20,.5);
+ display:flex;align-items:center;justify-content:center;font-weight:900;color:#ff5964;margin-bottom:20px;overflow:hidden;text-align:center;padding:8px}
+.spot .logo-ch img{width:100%;height:100%;object-fit:contain}
+.epg{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.epg h3{margin:0 0 14px;font-size:18px}
+.epg .tabs{display:flex;gap:8px;margin-bottom:14px}
+.epg-item{display:flex;gap:12px;align-items:center;background:#1b1b1b;border:1px solid #2a2a2a;border-radius:12px;
+ padding:12px 14px;margin-bottom:10px;cursor:pointer}
+.epg-item:hover{border-color:#5a1216}
+.epg-item b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+.epg-item small{color:var(--mut)}
+.epg-item .when{margin-left:auto;color:#ff8f96;font-size:13px;font-weight:700;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.grid .card{flex:none}
+.page-title{font-size:clamp(30px,3.4vw,44px);margin:10px 0 6px;font-weight:900}
+.page-sub{color:var(--mut);margin:0 0 18px}
+.empty{background:var(--panel);border:1px dashed #3a3a3a;border-radius:16px;padding:34px;text-align:center;color:var(--mut)}
+
+/* ===== Configurações ===== */
+.config-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:720px}
+.config-card label{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #242424;font-size:16px}
+.config-card select{background:#0d0d0d;color:#fff;border:1px solid #3a3a3a;border-radius:8px;padding:10px;margin-left:auto}
+.config-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+
+/* ===== Modal novidades ===== */
+.modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:20px}
+.modal.open{display:flex}
+.modal-box{width:min(640px,100%);border-radius:20px;overflow:hidden;background:#101010;border:1px solid #3a0d10;
+ box-shadow:0 40px 100px rgba(0,0,0,.85)}
+.modal-head{position:relative;padding:38px 40px 26px;background:radial-gradient(520px 260px at 90% 0%,rgba(229,9,20,.5),transparent 65%),linear-gradient(120deg,#20040a,#0c0c12)}
+.modal-head .kicker{display:inline-block;border:1px solid rgba(229,9,20,.6);color:#ff8f96;border-radius:999px;
+ padding:5px 14px;font-size:12px;font-weight:800;letter-spacing:2px}
+.modal-head h2{font-size:44px;margin:16px 0 0;font-weight:900}
+.modal-x{position:absolute;top:18px;right:18px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px}
+.modal-body{padding:26px 40px 34px;color:#ddd;line-height:1.65;font-size:16px}
+.modal-body ul{margin:10px 0;padding-left:20px}
+.modal-body .btn-red{width:100%;margin-top:14px;padding:15px}
+
+/* ===== Login / planos / admin ===== */
+#velora-gate{position:fixed;inset:0;background:radial-gradient(900px 560px at 80% 0%,rgba(229,9,20,.35),transparent 60%),#000;
+ z-index:99;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.vbox{background:rgba(12,12,12,.94);border:1px solid #3a0d10;border-radius:20px;padding:32px;max-width:560px;width:100%;
+ box-shadow:0 40px 100px rgba(0,0,0,.8)}
+.vbox .logo{font-size:36px}
+.vbox input{width:100%;background:#1a1a1a;border:1px solid #3a3a3a;color:#fff;border-radius:10px;padding:15px;font-size:16px}
+.vbox .full{width:100%;border:0;border-radius:10px;padding:15px;font-size:16px;font-weight:800;color:#fff;margin-top:10px}
+.planos{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;margin:18px 0}
+.plano{border:1px solid #3a0d10;background:#160406;border-radius:12px;padding:13px 8px;text-align:center;font-size:14px}
+.plano b{color:#ff5964;font-size:20px;display:block;margin-top:4px}
+#v-msg,#c-msg{color:#ffb3b8;min-height:20px;line-height:1.5}
+.vbox label{display:block;text-align:left;font-weight:700;font-size:14px;color:#ddd;margin:14px 0 6px}
+.vbox .sub{color:#bbb;font-size:14px;line-height:1.55}
+#velora-admin{position:fixed;inset:0;background:#050505;z-index:98;overflow:auto;padding:34px 4%;display:none}
+#velora-admin input,#velora-admin select{background:#111;border:1px solid #3a3a3a;color:#fff;border-radius:10px;padding:14px;width:100%;max-width:560px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:20px 0}
+.kpi{background:#160406;border:1px solid #3a0d10;border-radius:16px;padding:20px;color:var(--mut)}
+.kpi b{color:#fff;font-size:30px;display:block;margin-top:6px}
+table{width:100%;border-collapse:collapse;margin-top:22px}
+td,th{border-bottom:1px solid #2a2a2a;padding:12px 10px;text-align:left}
+td button{background:#222;color:#fff;border:1px solid #444;border-radius:8px;padding:8px 16px}
+.admin-btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.admin-btns button{border:0;border-radius:10px;padding:14px 24px;font-weight:800;font-size:15px}
+footer{padding:34px 4%;color:#777;border-top:1px solid #1c1c1c;font-size:14px}
+
+@media(max-width:980px){.tv-layout{grid-template-columns:1fr}nav{display:none}.searchbox input{width:96px}}
+@media(max-width:640px){
+ header{gap:14px;padding:12px 4%}.logo{font-size:23px}.btn-entrar{padding:8px 14px}
+ main{padding:76px 4% 54px}.hero{min-height:48vh}.hero-in{padding:26px}.hero-meta{display:none}
+ .spot-in{padding:24px}.modal-head,.modal-body{padding-left:24px;padding-right:24px}
+}
+</style>
+</head>
+<body>
+
+<header id="topbar">
+  <div class="logo">VELORA <span>PLAY</span></div>
+  <nav id="mainNav">
+    <button data-view="inicio" class="on" onclick="show('inicio')">Início</button>
+    <button data-view="tv" onclick="show('tv')">TV ao vivo</button>
+    <button data-view="filmes" onclick="show('filmes')">Filmes</button>
+    <button data-view="series" onclick="show('series')">Séries</button>
+    <button data-view="fav" onclick="show('fav')">Minha Lista</button>
+  </nav>
+  <div class="hright">
+    <label class="searchbox">🔍 <input id="busca" placeholder="Buscar" oninput="onSearch()"></label>
+    <button class="btn-entrar" onclick="abrirGate()">Entrar</button>
+    <div class="profile-wrap">
+      <button class="avatar" onclick="toggleProfile(event)" aria-label="Perfil">🙂</button>
+      <div class="profile-menu" id="profileMenu">
+        <small id="profileEmail">Visitante</small>
+        <button onclick="show('fav');toggleProfile()">＋ Minha Lista</button>
+        <button onclick="show('config');toggleProfile()">⚙️ Configurações</button>
+        <button onclick="openNews();toggleProfile()">✨ Novidades do VELORA</button>
+        <hr>
+        <button onclick="veloraSair()">↪ Sair</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ===== INÍCIO ===== -->
+  <section class="view on" id="view-inicio">
+    <div class="hero" id="hero">
+      <div class="hero-in">
+        <span class="kicker">VELORA PLAY</span>
+        <div class="hero-badge" id="heroBadge" style="margin-top:16px">Seu player moderno, preto e vermelho</div>
+        <h1 id="heroTitle">Seu cinema,<br><em>do seu jeito.</em></h1>
+        <p id="heroDesc">TV ao vivo, filmes e séries da sua lista legal/autorizada em um só lugar, com tela estilo cinema, Top 10 e Minha Lista.</p>
+        <div class="hero-btns">
+          <button class="btn-play" onclick="heroPlay()">▶ Reproduzir</button>
+          <button class="btn-info" onclick="openNews()">ⓘ Mais informações</button>
+        </div>
+      </div>
+      <div class="hero-meta" id="heroMeta">VELORA PLAY</div>
+    </div>
+
+    <div class="loadbox">
+      <h3>📺 Sua lista legal/autorizada</h3>
+      <p>Cole o link da sua lista (.m3u) autorizada e aperte carregar. O conteúdo exibido vem somente dessa lista.</p>
+      <input id="url" placeholder="https://.../lista.m3u">
+      <button class="btn-red" onclick="carregar()">▶ Carregar lista</button>
+      <p id="status"></p>
+    </div>
+
+    <div id="playerWrap"><video id="player" controls playsinline></video><h2 id="tocando"></h2></div>
+
+    <div id="homeRows"></div>
+  </section>
+
+  <!-- ===== TV AO VIVO ===== -->
+  <section class="view" id="view-tv">
+    <h1 class="page-title">TV ao vivo</h1>
+    <p class="page-sub">Canais da sua lista autorizada, organizados por categoria.</p>
+    <div class="pills" id="tvPills"></div>
+    <div class="tv-layout">
+      <div class="spot" id="tvSpot"></div>
+      <aside class="epg" id="epgBox">
+        <h3>📡 Guia de programação</h3>
+        <div class="tabs">
+          <button class="pill on" style="padding:7px 16px">Ao vivo</button>
+          <button class="pill" style="padding:7px 16px" onclick="show('fav')">Minha Lista</button>
+        </div>
+        <div id="epgList"></div>
+      </aside>
+    </div>
+    <div class="row"><h2>Canais</h2><div class="grid" id="tvGrid"></div></div>
+  </section>
+
+  <!-- ===== FILMES / SÉRIES / MINHA LISTA ===== -->
+  <section class="view" id="view-lista">
+    <h1 class="page-title" id="titulo">Filmes</h1>
+    <p class="page-sub" id="listaSub"></p>
+    <div class="pills" id="listaPills"></div>
+    <div id="listaRows"></div>
+    <div class="grid" id="grid" style="margin-top:8px"></div>
+  </section>
+
+  <!-- ===== CONFIGURAÇÕES ===== -->
+  <section class="view" id="view-config">
+    <h1 class="page-title">Configurações</h1>
+    <p class="page-sub">Ajustes do seu VELORA PLAY neste aparelho.</p>
+    <div class="config-card">
+      <label><input type="checkbox" id="parental" onchange="saveConfig()"> Controle dos pais (ocultar +18)</label>
+      <label><input type="checkbox" id="epg" onchange="saveConfig()"> Guia de programação (EPG)</label>
+      <label>Player
+        <select id="playertype" onchange="saveConfig()">
+          <option>Automático</option><option>HTML5</option><option>HLS</option>
+        </select>
+      </label>
+      <p style="color:var(--mut);font-size:14px">As configurações ficam salvas neste aparelho. Sua lista continua sendo carregada na tela Início.</p>
+      <button class="btn-red" onclick="openNews()">✨ Ver novidades do VELORA</button>
+    </div>
+  </section>
+</main>
+
+<footer>VELORA PLAY — player para conteúdo legal/autorizado carregado pelo usuário.</footer>
+
+<!-- ===== Modal de novidades ===== -->
+<div class="modal" id="newsModal" onclick="if(event.target===this)closeNews()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span class="kicker">● NOVIDADES DO VELORA</span>
+      <h2>Atualizações!</h2>
+      <button class="modal-x" onclick="closeNews()" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>O VELORA PLAY ganhou cara nova, estilo cinema:</p>
+      <ul>
+        <li>Tela inicial com banner grande e fileiras organizadas</li>
+        <li>Top 10 com números grandes e pôsteres</li>
+        <li>TV ao vivo com filtros, destaque e guia de programação</li>
+        <li>Busca rápida, Minha Lista e menu de perfil</li>
+      </ul>
+      <p>Entre com sua conta, carregue sua lista legal/autorizada e aproveite em qualquer aparelho.</p>
+      <button class="btn-red" onclick="closeNews()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let itens=[],cat='inicio',tvFilter='Todos',listaFilter='Todos';
+let favs=JSON.parse(localStorage.velora_favs||'[]');
+const $=id=>document.getElementById(id);
+function esc(t){return String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tipo(i){let g=(i.grupo+' '+i.nome).toLowerCase();
+ if(/filme|movie|vod|cinema/.test(g))return'filmes';
+ if(/serie|série|temporada|episodio|episódio/.test(g))return'series';
+ return'tv'}
+function visivel(i){
+ if($('parental').checked&&/\+18|adulto|adult|xxx/.test((i.grupo+' '+i.nome).toLowerCase()))return false;
+ let q=($('busca').value||'').trim().toLowerCase();
+ return !q||i.nome.toLowerCase().includes(q)||i.grupo.toLowerCase().includes(q)}
+function byCat(c){return itens.filter(i=>visivel(i)&&(c=='fav'?favs.includes(i.url):tipo(i)==c))}
+
+window.addEventListener('scroll',()=>$('topbar').classList.toggle('solid',scrollY>30));
+
+function show(id){
+ cat=id;
+ document.querySelectorAll('#mainNav button').forEach(b=>b.classList.toggle('on',b.dataset.view==id));
+ $('view-inicio').classList.toggle('on',id=='inicio');
+ $('view-tv').classList.toggle('on',id=='tv');
+ $('view-config').classList.toggle('on',id=='config');
+ $('view-lista').classList.toggle('on',['filmes','series','fav'].includes(id));
+ if(id=='inicio')renderHome();
+ if(id=='tv')renderTV();
+ if(['filmes','series','fav'].includes(id))renderLista();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function onSearch(){
+ if(cat=='inicio'&&$('busca').value.trim()){show('filmes');return}
+ if(cat=='tv')renderTV();else if(['filmes','series','fav'].includes(cat))renderLista();else renderHome();
+}
+function toggleProfile(e){if(e)e.stopPropagation();$('profileMenu').classList.toggle('open')}
+document.addEventListener('click',e=>{if(!e.target.closest('.profile-wrap'))$('profileMenu').classList.remove('open')});
+function openNews(){$('newsModal').classList.add('open')}
+function closeNews(){$('newsModal').classList.remove('open')}
+function abrirGate(){$('velora-gate').style.display='flex'}
+
+/* ===== Lista autorizada do usuário ===== */
+async function carregar(){
+ $('status').textContent='Carregando...';
+ try{
+  let t=await (await fetch($('url').value)).text();itens=[];
+  let nome='',logo='',grupo='';
+  t.split(/\r?\n/).forEach(l=>{
+   if(l.startsWith('#EXTINF')){nome=l.split(',').pop().trim();logo=(l.match(/tvg-logo="([^"]*)"/)||[])[1]||'';grupo=(l.match(/group-title="([^"]*)"/)||[])[1]||''}
+   else if(l.startsWith('http')&&nome)itens.push({nome,logo,grupo,url:l.trim()});
+  });
+  localStorage.velora_url=$('url').value;
+  $('status').textContent=itens.length+' itens carregados ✅';
+  renderHome();if(cat=='tv')renderTV();if(['filmes','series','fav'].includes(cat))renderLista();
+ }catch(e){$('status').textContent='Não consegui carregar esse link. Confira se ele é público e .m3u.'}
+}
+
+/* ===== Cards ===== */
+function thumb(i){return i.logo?`<img src="${esc(i.logo)}" alt="" loading="lazy" onerror="this.remove()">`
+ :`<div class="ph">VELORA <b>PLAY</b></div>`}
+function cardHTML(i){
+ let f=favs.includes(i.url);
+ return `<div class="card" onclick="tocarIdx(${itens.indexOf(i)})">
+  <div class="thumb">${thumb(i)}</div>
+  <div class="meta"><b>${esc(i.nome)}</b><small>${esc(i.grupo||'VELORA PLAY')}</small>
+   <div class="acts">
+    <button class="iconbtn play" title="Reproduzir" onclick="event.stopPropagation();tocarIdx(${itens.indexOf(i)})">▶</button>
+    <button class="iconbtn ${f?'faved':''}" title="Minha Lista" onclick="event.stopPropagation();favIdx(${itens.indexOf(i)})">${f?'♥':'＋'}</button>
+    <button class="iconbtn" title="Detalhes" onclick="event.stopPropagation();detalhes(${itens.indexOf(i)})">⌄</button>
+   </div></div></div>`;
+}
+function placeholderCards(n,label){
+ return Array.from({length:n},(_,k)=>`<div class="card" onclick="document.querySelector('.loadbox').scrollIntoView({behavior:'smooth'})">
+  <div class="thumb"><div class="ph">VELORA <b>PLAY</b></div></div>
+  <div class="meta"><b>${label} ${k+1}</b><small>Carregue sua lista autorizada</small>
+  <div class="acts"><button class="iconbtn play">▶</button><button class="iconbtn">＋</button><button class="iconbtn">⌄</button></div>
+  </div></div>`).join('');
+}
+function rowHTML(title,arr,label){
+ return `<div class="row"><h2>${title}</h2><div class="track">${
+  arr.length?arr.slice(0,24).map(cardHTML).join(''):placeholderCards(6,label)}</div></div>`;
+}
+function top10HTML(arr){
+ let list=arr.length?arr.slice(0,10):Array.from({length:10},(_,k)=>({nome:'Destaque '+(k+1),logo:'',grupo:'VELORA PLAY',url:''}));
+ return `<div class="row"><h2>Top 10 no VELORA PLAY hoje</h2><div class="top10">${
+  list.map((i,k)=>`<div class="t10" ${i.url?`onclick="tocarIdx(${itens.indexOf(i)})"`:''}>
+   <div class="num">${k+1}</div>
+   <div class="poster">${i.logo?`<img src="${esc(i.logo)}" alt="" loading="lazy" onerror="this.remove()">`
+     :`<div class="ph">VELORA<br><b>PLAY</b><br><small>${esc(i.nome)}</small></div>`}</div></div>`).join('')}
+ </div></div>`;
+}
+
+/* ===== Início ===== */
+function renderHome(){
+ let filmes=byCat('filmes'),series=byCat('series'),tv=byCat('tv'),fav=byCat('fav');
+ let destaque=filmes[0]||series[0]||tv[0];
+ if(destaque){
+  $('heroBadge').textContent='#1 em destaque na sua lista';
+  $('heroTitle').textContent=destaque.nome;
+  $('heroDesc').textContent=(destaque.grupo?destaque.grupo+' • ':'')+'Disponível na sua lista autorizada. Aperte Reproduzir para assistir agora.';
+  $('heroMeta').textContent=destaque.grupo||'VELORA PLAY';
+ }
+ $('homeRows').innerHTML=
+  rowHTML('Em alta agora',[...filmes,...series],'Destaque')+
+  top10HTML([...series,...filmes])+
+  (fav.length?rowHTML('Minha Lista',fav,'Minha Lista'):'')+
+  rowHTML('Filmes',filmes,'Filme')+
+  rowHTML('Séries',series,'Série')+
+  rowHTML('TV ao vivo',tv,'Canal');
+}
+function heroPlay(){
+ let d=byCat('filmes')[0]||byCat('series')[0]||byCat('tv')[0];
+ if(d)tocarIdx(itens.indexOf(d));
+ else document.querySelector('.loadbox').scrollIntoView({behavior:'smooth'});
+}
+function detalhes(idx){let i=itens[idx];if(i)alert(i.nome+(i.grupo?'\n'+i.grupo:'')+'\n\nConteúdo da sua lista autorizada.')}
+
+/* ===== TV ao vivo ===== */
+function renderTV(){
+ let canais=byCat('tv');
+ let grupos=['Todos',...new Set(canais.map(i=>i.grupo).filter(Boolean))].slice(0,9);
+ if(!grupos.includes(tvFilter))tvFilter='Todos';
+ $('tvPills').innerHTML=grupos.map(g=>{
+  let n=g=='Todos'?canais.length:canais.filter(i=>i.grupo==g).length;
+  return `<button class="pill ${g==tvFilter?'on':''}" onclick="tvFilter='${esc(g).replace(/'/g,"\\'")}';renderTV()">${esc(g)} ${n}${g=='Todos'?'<span class="live">AO VIVO</span>':''}</button>`;
+ }).join('');
+ let lista=tvFilter=='Todos'?canais:canais.filter(i=>i.grupo==tvFilter);
+ let d=lista[0];
+ $('tvSpot').innerHTML=d?`<div class="spot-in">
+   <div class="logo-ch">${d.logo?`<img src="${esc(d.logo)}" alt="" onerror="this.remove()">`:'VELORA<br>PLAY'}</div>
+   <div class="tags"><span class="tag live">● NO AR</span><span class="tag">${esc(d.grupo||'TV ao vivo')}</span><span class="tag">HD</span></div>
+   <h2>${esc(d.nome)}</h2>
+   <p>Canal da sua lista autorizada. Aperte Assistir ao vivo para reproduzir agora.</p>
+   <div class="hero-btns"><button class="btn-play" onclick="tocarIdx(${itens.indexOf(d)})">▶ Assistir ao vivo</button>
+   <button class="iconbtn ${favs.includes(d.url)?'faved':''}" title="Minha Lista" onclick="favIdx(${itens.indexOf(d)});renderTV()">＋</button></div>
+  </div>`
+ :`<div class="spot-in">
+   <div class="logo-ch">VELORA<br>PLAY</div>
+   <div class="tags"><span class="tag live">● TV AO VIVO</span><span class="tag">HD</span></div>
+   <h2>Seus canais, em tela cheia.</h2>
+   <p>Carregue sua lista legal/autorizada na tela Início e os canais aparecem aqui, com filtros e guia de programação.</p>
+   <div class="hero-btns"><button class="btn-play" onclick="show('inicio')">▶ Carregar minha lista</button></div>
+  </div>`;
+ $('epgBox').style.display=$('epg').checked?'block':'none';
+ $('epgList').innerHTML=lista.length?lista.slice(0,8).map(i=>`
+   <div class="epg-item" onclick="tocarIdx(${itens.indexOf(i)})">
+    <div><b>${esc(i.nome)}</b><small>${esc(i.grupo||'TV ao vivo')}</small></div>
+    <span class="when">● AO VIVO</span></div>`).join('')
+  :`<div class="empty">Nenhum canal ainda.<br>Carregue sua lista autorizada.</div>`;
+ $('tvGrid').innerHTML=lista.length?lista.slice(0,120).map(cardHTML).join('')
+  :`<div class="empty" style="grid-column:1/-1">Nenhum canal carregado. Volte ao Início e carregue sua lista legal/autorizada.</div>`;
+}
+
+/* ===== Filmes / Séries / Minha Lista ===== */
+function renderLista(){
+ let nomes={filmes:'Filmes',series:'Séries',fav:'Minha Lista'};
+ $('titulo').textContent=nomes[cat]||'';
+ let arr=byCat(cat);
+ $('listaSub').textContent=arr.length?arr.length+' itens da sua lista autorizada'
+  :'Carregue sua lista autorizada na tela Início para ver o conteúdo aqui.';
+ let grupos=['Todos',...new Set(arr.map(i=>i.grupo).filter(Boolean))].slice(0,9);
+ if(!grupos.includes(listaFilter))listaFilter='Todos';
+ $('listaPills').innerHTML=grupos.map(g=>
+  `<button class="pill ${g==listaFilter?'on':''}" onclick="listaFilter='${esc(g).replace(/'/g,"\\'")}';renderLista()">${esc(g)}</button>`).join('');
+ let lista=listaFilter=='Todos'?arr:arr.filter(i=>i.grupo==listaFilter);
+ $('listaRows').innerHTML=cat=='fav'?'':top10HTML(lista);
+ $('grid').innerHTML=lista.length?lista.slice(0,300).map(cardHTML).join('')
+  :`<div class="empty" style="grid-column:1/-1">Nenhum item aqui ainda.</div>`;
+}
+
+/* ===== Favoritos e player ===== */
+function favIdx(idx){let i=itens[idx];if(!i)return;
+ favs=favs.includes(i.url)?favs.filter(x=>x!=i.url):[...favs,i.url];
+ localStorage.velora_favs=JSON.stringify(favs);
+ if(cat=='inicio')renderHome();else if(cat=='tv')renderTV();else renderLista();}
+function tocarIdx(idx){
+ let i=itens[idx];if(!i)return;
+ show('inicio');
+ $('playerWrap').style.display='block';
+ $('tocando').textContent=i.nome;
+ let player=$('player'),u=i.url;
+ if(window.Hls&&Hls.isSupported()&&u.includes('.m3u8')){let h=new Hls();h.loadSource(u);h.attachMedia(player)}
+ else player.src=u;
+ player.play().catch(()=>{});
+ $('playerWrap').scrollIntoView({behavior:'smooth'});
+}
+
+/* ===== Configurações ===== */
+function saveConfig(){
+ localStorage.velora_config=JSON.stringify({parental:$('parental').checked,epg:$('epg').checked,player:$('playertype').value});
+ if(cat=='tv')renderTV();
+}
+(function init(){
+ let c={};try{c=JSON.parse(localStorage.velora_config||'{}')}catch(e){}
+ $('parental').checked=!!c.parental;
+ $('epg').checked=c.epg!==false;
+ if(c.player)$('playertype').value=c.player;
+ $('url').value=localStorage.velora_url||'';
+ renderHome();
+})();
+</script>
+
+<!-- ===== Login, planos e admin (Supabase) ===== -->
+<div id="velora-gate"><div class="vbox"><div class="logo">VELORA <span>PLAY</span></div>
+<p style="color:#ddd;line-height:1.55">Entre com seu e-mail. Se ainda não tem acesso, escolha um plano e fale com o administrador para liberar.</p>
+<div class="planos">
+<div class="plano">30 dias<b>R$ 12</b></div><div class="plano">60 dias<b>R$ 20</b></div>
+<div class="plano">90 dias<b>R$ 28</b></div><div class="plano">180 dias<b>R$ 50</b></div>
+<div class="plano">365 dias<b>R$ 90</b></div></div>
+<div id="v-login">
+<label for="v-email">E-mail</label>
+<input id="v-email" type="email" autocomplete="email" placeholder="Seu e-mail">
+<label for="v-senha">Senha</label>
+<input id="v-senha" type="password" autocomplete="current-password" placeholder="Sua senha">
+<button class="full" style="background:#e50914" onclick="veloraEntrar()">Entrar</button>
+<button class="full" style="background:#262626" onclick="veloraAbrirCadastro()">Criar conta</button>
+<button class="full" style="background:#128c4a" onclick="veloraWhats()">💬 Falar com o administrador no WhatsApp</button>
+<p id="v-msg"></p><small style="color:#999">Administrador: entre com o e-mail admin para abrir o painel.</small>
+</div>
+<div id="v-cadastro" style="display:none">
+<h2 style="margin:4px 0 2px">Criar sua conta</h2>
+<p class="sub">Preencha seus dados. Depois de criar, o administrador libera seu acesso pelo plano escolhido.</p>
+<label for="c-nome">Como você quer ser chamado(a)?</label>
+<input id="c-nome" type="text" autocomplete="name" maxlength="60" placeholder="Seu nome">
+<label for="c-email">E-mail</label>
+<input id="c-email" type="email" autocomplete="email" placeholder="Seu e-mail">
+<label for="c-senha">Criar senha</label>
+<input id="c-senha" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+<label for="c-senha2">Confirmar senha</label>
+<input id="c-senha2" type="password" autocomplete="new-password" placeholder="Digite a senha de novo">
+<button class="full" style="background:#e50914" onclick="veloraCriarConta()">Criar conta</button>
+<button class="full" style="background:#262626" onclick="veloraVoltarLogin()">← Voltar para Entrar</button>
+<button class="full" style="background:#128c4a" onclick="veloraWhats()">💬 Falar com o administrador no WhatsApp</button>
+<p id="c-msg"></p>
+</div></div></div>
+
+<div id="velora-admin"><div class="logo">VELORA <span>PLAY</span></div><h1>👑 Administrador</h1>
+<div class="kpis"><div class="kpi">Clientes<b id="k-clientes">0</b></div><div class="kpi">Ativos<b id="k-ativos">0</b></div>
+<div class="kpi">Total em planos ativos<b id="k-total">R$ 0</b></div></div>
+<input id="a-email" placeholder="E-mail do cliente"><br><br>
+<select id="a-plano"><option value="30|12">30 dias - R$ 12</option><option value="60|20">60 dias - R$ 20</option>
+<option value="90|28">90 dias - R$ 28</option><option value="180|50">180 dias - R$ 50</option><option value="365|90">365 dias - R$ 90</option></select>
+<br><br><button class="btn-red" onclick="veloraLiberar()">✅ Liberar acesso</button>
+<table><thead><tr><th>Cliente</th><th>Plano</th><th>Vence</th><th>Status</th><th>Ação</th></tr></thead><tbody id="a-lista"></tbody></table>
+<div class="admin-btns">
+<button style="background:#262626;color:#fff" onclick="document.getElementById('velora-admin').style.display='none'">Voltar ao app</button>
+<button style="background:#e50914;color:#fff" onclick="veloraSair()">Sair da conta admin</button></div></div>
+
+<script>
+const SUPABASE_URL='https://rpuhyicmiqhguffhvhwd.supabase.co';const SUPABASE_ANON_KEY='sb_publishable_RcKBNnVqpaR2751C4BeWUQ_mQVCkdjT';const WHATSAPP_ADMIN='5561993716272';const VELORA_ADMIN='kelsonlukas36@gmail.com';const sb=(window.supabase&&SUPABASE_URL.startsWith('http'))?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+
+let vclientes=[];
+function vmsg(t){document.getElementById('v-msg').textContent=t}
+function cmsg(t){document.getElementById('c-msg').textContent=t}
+function veloraAbrirCadastro(){
+ document.getElementById('v-login').style.display='none';
+ document.getElementById('v-cadastro').style.display='block';
+ let e=document.getElementById('v-email').value.trim();
+ if(e&&!document.getElementById('c-email').value)document.getElementById('c-email').value=e;
+ cmsg('');document.getElementById('c-nome').focus()}
+function veloraVoltarLogin(){
+ document.getElementById('v-cadastro').style.display='none';
+ document.getElementById('v-login').style.display='block';
+ let e=document.getElementById('c-email').value.trim();
+ if(e)document.getElementById('v-email').value=e;
+ document.getElementById('v-senha').focus()}
+function veloraNomeDoUsuario(user){
+ let m=(user&&user.user_metadata)||{};
+ return String(m.nome||m.display_name||m.full_name||'').trim()}
+function veloraSaudacao(nome,email){
+ let el=document.getElementById('profileEmail');
+ el.textContent=nome?('Olá, '+nome):email;
+ el.title=email||''}
+async function veloraSincronizarNome(user,nomeManual){
+ /* Registra/atualiza SO o nome do proprio cliente. Nunca ativa acesso:
+    registro novo nasce pendente (ativo=false) e o banco bloqueia o cliente
+    de alterar plano, valor, vencimento ou ativo. */
+ let e=((user&&user.email)||'').toLowerCase();
+ let nome=String(nomeManual||veloraNomeDoUsuario(user)||'').trim().slice(0,60);
+ if(!sb||!e||!nome||e===VELORA_ADMIN)return;
+ try{
+  let {data,error}=await sb.from('velora_clientes').select('email,nome').eq('email',e).maybeSingle();
+  if(error)return;
+  if(data){if(data.nome!==nome)await sb.from('velora_clientes').update({nome:nome}).eq('email',e)}
+  else await sb.from('velora_clientes').insert({email:e,nome:nome,ativo:false});
+ }catch(err){}}
+function veloraWhats(){
+ let nome=document.getElementById('c-nome').value.trim();
+ let email=(document.getElementById('c-email').value.trim()||document.getElementById('v-email').value.trim()||'');
+ let texto='Olá! Quero assinar o VELORA PLAY.'+(nome?' Meu nome é '+nome+'.':'')+(email?' Meu e-mail é: '+email:'');
+ window.open('https://wa.me/'+WHATSAPP_ADMIN+'?text='+encodeURIComponent(texto),'_blank')}
+function vesc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function veloraCriarConta(){
+ if(!sb)return cmsg('Conexão com o servidor não carregou. Recarregue a página.');
+ let nome=document.getElementById('c-nome').value.trim().replace(/\s+/g,' ');
+ let e=document.getElementById('c-email').value.trim().toLowerCase();
+ let senha=document.getElementById('c-senha').value;
+ let senha2=document.getElementById('c-senha2').value;
+ if(nome.length<2){cmsg('Digite como você quer ser chamado(a).');document.getElementById('c-nome').focus();return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){cmsg('Digite um e-mail válido, por exemplo nome@email.com.');document.getElementById('c-email').focus();return}
+ if(senha.length<6){cmsg('Crie uma senha com pelo menos 6 caracteres.');document.getElementById('c-senha').focus();return}
+ if(senha!==senha2){cmsg('As senhas não são iguais. Confira e digite de novo.');document.getElementById('c-senha2').focus();return}
+ cmsg('Criando sua conta...');
+ let {data,error}=await sb.auth.signUp({email:e,password:senha,
+  options:{data:{nome:nome,display_name:nome,full_name:nome}}});
+ if(error){
+  let m=String(error.message||'');
+  if(/already|registered|exists/i.test(m))cmsg('Esse e-mail já tem conta. Toque em Voltar para Entrar e entre com sua senha.');
+  else if(/password/i.test(m))cmsg('Senha não aceita. Use pelo menos 6 caracteres.');
+  else if(/email/i.test(m))cmsg('E-mail não aceito. Confira se digitou certo.');
+  else cmsg('Não consegui criar a conta agora. Tente de novo em instantes.');
+  return}
+ if(data.session&&data.user){
+  await veloraSincronizarNome(data.user,nome);
+  veloraVoltarLogin();
+  vmsg('Conta criada, '+nome+'! Agora escolha um plano e fale com o administrador no WhatsApp para ele liberar seu acesso.')}
+ else{
+  veloraVoltarLogin();
+  vmsg('Conta criada, '+nome+'! Confirme pelo e-mail que chegou para você, depois entre aqui e fale com o administrador para liberar seu acesso.')}}
+async function veloraEntrar(){
+ if(!sb)return vmsg('Conexão com o servidor não carregou. Recarregue a página.');
+ let e=document.getElementById('v-email').value.trim().toLowerCase(), senha=document.getElementById('v-senha').value;
+ if(!e||!senha)return vmsg('Digite e-mail e senha.');
+ vmsg('Entrando...');
+ let {data,error}=await sb.auth.signInWithPassword({email:e,password:senha});
+ if(error)return vmsg('E-mail ou senha incorretos. Se ainda não tem conta, toque em Criar conta.');
+ await veloraDepoisLogin(data.user)}
+async function veloraDepoisLogin(user){
+ let e=(user.email||'').toLowerCase();
+ let nome=veloraNomeDoUsuario(user);
+ veloraSaudacao(nome,e);
+ if(e===VELORA_ADMIN){document.getElementById('velora-gate').style.display='none';document.getElementById('velora-admin').style.display='block';await vrender();return}
+ await veloraSincronizarNome(user);
+ let {data,error}=await sb.from('velora_clientes').select('*').eq('email',e).maybeSingle();
+ if(!nome&&data&&data.nome){nome=data.nome;veloraSaudacao(nome,e)}
+ if(!error&&data&&data.ativo&&data.vence&&new Date(data.vence)>new Date()){document.getElementById('velora-gate').style.display='none';vmsg('')}
+ else vmsg((nome?('Olá, '+nome+'! '):'')+'Seu acesso ainda não foi liberado ou já venceu. Escolha um plano acima e fale com o administrador no WhatsApp para ele liberar seu e-mail.')}
+async function veloraLiberar(){
+ let e=document.getElementById('a-email').value.trim().toLowerCase();if(!e)return alert('Digite o e-mail do cliente');
+ let [dias,valor]=document.getElementById('a-plano').value.split('|').map(Number);
+ let vence=new Date(Date.now()+dias*864e5).toISOString();
+ let existente=vclientes.find(c=>(c.email||'').toLowerCase()===e);
+ let registro={email:e,plano_dias:dias,valor:valor,vence:vence,ativo:true};
+ if(existente&&existente.nome)registro.nome=existente.nome;
+ let {error}=await sb.from('velora_clientes').upsert(registro);
+ if(error)return alert('Não consegui liberar: '+error.message);
+ await vrender();alert('Acesso liberado para '+((existente&&existente.nome)?existente.nome+' ('+e+')':e))}
+async function vrender(){
+ let {data,error}=await sb.from('velora_clientes').select('*').order('created_at',{ascending:false});
+ if(error){alert('Não consegui carregar os clientes: '+error.message);return}
+ vclientes=data||[];
+ let ativos=vclientes.filter(c=>c.ativo&&new Date(c.vence)>new Date());
+ document.getElementById('k-clientes').textContent=vclientes.length;
+ document.getElementById('k-ativos').textContent=ativos.length;
+ document.getElementById('k-total').textContent='R$ '+ativos.reduce((s,c)=>s+Number(c.valor||0),0);
+ document.getElementById('a-lista').innerHTML=vclientes.map((c,i)=>{
+  let ativoOk=c.ativo&&c.vence&&new Date(c.vence)>new Date();
+  let status=ativoOk?'Ativo':(c.vence?'Bloqueado/vencido':'Pendente — aguardando liberação');
+  return `<tr><td><b>${vesc(c.nome||'Sem nome')}</b><br><small style="color:#999">${vesc(c.email)}</small></td><td>${c.plano_dias?c.plano_dias+' dias - R$ '+c.valor:'—'}</td><td>${c.vence?new Date(c.vence).toLocaleDateString('pt-BR'):'—'}</td><td>${status}</td><td><button onclick="veloraBloquear(${i})">${c.ativo?'Bloquear':'Desbloquear'}</button></td></tr>`}).join('')
+  ||'<tr><td colspan="5">Nenhum cliente cadastrado ainda.</td></tr>'}
+async function veloraBloquear(i){
+ let c=vclientes[i];
+ let {error}=await sb.from('velora_clientes').update({ativo:!c.ativo}).eq('email',c.email);
+ if(error)return alert('Não consegui atualizar: '+error.message);
+ await vrender()}
+async function veloraSair(){if(sb)await sb.auth.signOut();location.reload()}
+</script>
+</body>
+</html>

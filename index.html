@@ -10,6 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script src="https://cdn.jsdelivr.net/npm/dashjs@4/dist/dash.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
@@ -330,7 +331,7 @@ footer{padding:34px 4%;color:#777;border-top:1px solid #1c1c1c;font-size:14px}
     </div>
 
 
-    <div id="playerWrap"><video id="player" controls playsinline></video><iframe id="playerFrame" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe><h2 id="tocando"></h2></div>
+    <div id="playerWrap"><video id="player" controls playsinline></video><iframe id="playerFrame" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe><h2 id="tocando"></h2><p id="playerAviso" style="display:none;color:#ffb3b3;padding:0 18px 16px;line-height:1.6"></p></div>
 
     <div id="homeRows"></div>
   </section>
@@ -667,19 +668,40 @@ function favIdx(idx){let i=itens[idx];if(!i)return;
  favs=favs.includes(i.url)?favs.filter(x=>x!=i.url):[...favs,i.url];
  localStorage.velora_favs=JSON.stringify(favs);
  if(cat=='inicio')renderHome();else if(cat=='tv')renderTV();else renderLista();}
+let veloraHls=null,veloraDash=null;
+function veloraAvisoPlayer(t){let a=$('playerAviso');if(!a)return;a.textContent=t||'';a.style.display=t?'block':'none'}
 function tocarIdx(idx){
  let i=itens[idx];if(!i)return;
  show('inicio');
  $('playerWrap').style.display='block';
  $('tocando').textContent=i.nome;
+ veloraAvisoPlayer('');
  let player=$('player'),frame=$('playerFrame'),u=i.url;
- if(i.embed){
+ if(veloraHls){try{veloraHls.destroy()}catch(e){}veloraHls=null}
+ if(veloraDash){try{veloraDash.reset()}catch(e){}veloraDash=null}
+ let ext='';try{ext=(new URL(u).pathname.match(/\.([a-z0-9]+)$/i)||[])[1]||''}catch(e){}
+ ext=ext.toLowerCase();
+ let ehEmbed=i.embed||(typeof veloraEhEmbed==='function'&&veloraEhEmbed(u));
+ if(ehEmbed&&!['mp4','webm','mov','m4v','ogv','mkv','ts','m3u8','mpd'].includes(ext)){
   player.pause();player.removeAttribute('src');player.style.display='none';
   frame.style.display='block';frame.src=u;
  }else{
   frame.removeAttribute('src');frame.style.display='none';player.style.display='block';
-  if(window.Hls&&Hls.isSupported()&&u.includes('.m3u8')){let h=new Hls();h.loadSource(u);h.attachMedia(player)}
-  else player.src=u;
+  player.onerror=function(){
+   if(ext==='mkv'||ext==='ts')veloraAvisoPlayer('⚠️ Este navegador não conseguiu tocar este arquivo .'+ext+'. Alguns navegadores/TVs não aceitam esse formato — o mesmo conteúdo em mp4 ou m3u8 toca em qualquer aparelho.');
+   else veloraAvisoPlayer('⚠️ Não consegui tocar este link aqui. Confira se ele está no ar e se permite tocar fora do site de origem.');
+  };
+  if(ext==='m3u8'&&window.Hls&&Hls.isSupported()){
+   veloraHls=new Hls();veloraHls.loadSource(u);veloraHls.attachMedia(player);
+   veloraHls.on(Hls.Events.ERROR,function(ev,d){if(d&&d.fatal)veloraAvisoPlayer('⚠️ Esta transmissão (m3u8) não carregou. Confira se o canal está no ar.')});
+  }else if(ext==='mpd'&&window.dashjs){
+   veloraDash=dashjs.MediaPlayer().create();veloraDash.initialize(player,u,true);
+   veloraDash.on(dashjs.MediaPlayer.events.ERROR,function(){veloraAvisoPlayer('⚠️ Esta transmissão (DASH/mpd) não carregou. Confira se o canal está no ar.')});
+  }else{
+   if(ext==='mpd')veloraAvisoPlayer('⚠️ Este aparelho não carregou o tocador DASH (mpd). Tente em outro navegador ou use a versão m3u8/mp4 do mesmo conteúdo.');
+   if(ext==='mkv'||ext==='ts')veloraAvisoPlayer('ℹ️ Tentando tocar .'+ext+' direto no navegador — se ficar preto ou sem som, esse formato não é aceito neste aparelho; mp4/m3u8 tocam em qualquer um.');
+   player.src=u;
+  }
   player.play().catch(()=>{});
  }
  $('playerWrap').scrollIntoView({behavior:'smooth'});
@@ -753,7 +775,7 @@ function saveConfig(){
 </div>
 <div id="admin-links" style="display:none">
 <h2>🔗 Adicionar links</h2>
-<p style="color:#aaa;max-width:820px;line-height:1.6">Cole um ou vários links, <b>um por linha</b>, sem precisar descrever nada. O sistema identifica sozinho se é <b>filme, série ou canal</b>, cria o título e coloca cada um no lugar certo do app. Aceita vídeo direto, transmissão ao vivo, YouTube/Vimeo/Dailymotion, player incorporado e lista autorizada — sempre por <b>https</b>.</p>
+<p style="color:#aaa;max-width:820px;line-height:1.6">Cole um ou vários links, <b>um por linha</b>, sem precisar descrever nada. O sistema identifica sozinho se é <b>filme, série ou canal</b>, cria o título e coloca cada um no lugar certo do app. Aceita <b>tudo que o navegador consegue tocar</b>, sempre por <b>https</b>: código <b>iframe</b> completo, vídeo direto <b>mp4, webm, mov, m4v, ogv</b>, transmissão <b>m3u8</b> (HLS) e <b>mpd</b> (DASH), <b>YouTube, Vimeo, Dailymotion e Twitch</b> (canal ou vídeo), player incorporado genérico e lista <b>.m3u</b> autorizada. Também tenta <b>mkv</b> e <b>ts</b> — mas esses dois nem todo navegador/TV toca; se não tocar, o app avisa. Link <b>http</b> e link com usuário/senha embutidos são recusados.</p>
 <textarea id="links-texto" placeholder="Cole os links aqui, um por linha..."></textarea>
 <label class="check"><input type="checkbox" id="links-direitos"><span>Confirmo que tenho direito/autorização para exibir este conteúdo</span></label>
 <button class="btn-red" onclick="veloraAdicionarLinks()">✨ Identificar e adicionar</button>
@@ -939,7 +961,10 @@ async function veloraAbrirLinks(){
  document.getElementById('tab-links').classList.add('on');
  await veloraListarCatalogoAdmin();
 }
-function veloraEhEmbed(u){return /youtube-nocookie\.com\/embed|player\.vimeo\.com\/video|dailymotion\.com\/embed|\/embed[\/?]|[?&]embed=|player\./i.test(u)}
+function veloraEhEmbed(u){
+ if(/\.(mp4|webm|mov|m4v|ogv|mkv|ts|m3u8|mpd)(\?|#|$)/i.test(u))return false;
+ return /youtube-nocookie\.com\/embed|player\.vimeo\.com\/video|dailymotion\.com\/embed|player\.twitch\.tv|clips\.twitch\.tv\/embed|\/embed[\/?]|[?&]embed=|player\./i.test(u)||!/\.[a-z0-9]{2,5}(\?|#|$)/i.test(u.split('/').pop()||'');
+}
 async function veloraCarregarCatalogo(){
  if(!sb)return;
  try{
@@ -981,7 +1006,7 @@ function veloraTituloLimpo(bruto,url){
    if(/^(live|stream|index|watch|embed|video|player|playlist)(\.|$)/i.test(t)&&partes.length)t=partes.pop()+' '+t;
   }catch(e){}
  }
- t=t.replace(/\.(mp4|webm|mov|m4v|m3u8|m3u)$/i,'')
+ t=t.replace(/\.(mp4|webm|mov|m4v|ogv|mkv|ts|m3u8|mpd|m3u)$/i,'')
     .replace(/[-_+.]+/g,' ')
     .replace(/\s+/g,' ')
     .trim();
@@ -993,13 +1018,15 @@ function veloraClassificar(texto,url,grupo){
  if(/s\d{1,2}\s*e\d{1,3}|temporada|episodio|episódio|\bserie\b|série/.test(g))return'series';
  if(/filme|movie|vod|cinema/.test(g))return'filmes';
  if(/canal|channel|live|ao vivo|\btv\b/.test(g))return'tv';
- if(/\.m3u8(\?|$)/i.test(url))return'tv';
+ if(/\.(m3u8|mpd)(\?|#|$)/i.test(url))return'tv';
+ if(/twitch\.tv/i.test(url))return'tv';
  return'filmes';
 }
 function veloraValidarUrl(bruta){
  let texto=String(bruta||'').trim();
- let iframe=texto.match(/<iframe[^>]+src=["']([^"']+)["']/i);
- if(iframe)texto=iframe[1].trim();
+ let iframe=texto.match(/<iframe[^>]+src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+ if(iframe)texto=(iframe[1]||iframe[2]||iframe[3]||'').trim();
+ if(texto.startsWith('//'))texto='https:'+texto;
  if(!texto)return{erro:'Linha vazia.'};
  let u;
  try{u=new URL(texto)}catch(e){return{erro:'Isso não é um link válido: '+texto.slice(0,60)}}
@@ -1013,12 +1040,20 @@ function veloraValidarUrl(bruta){
 }
 function veloraItemDeUrl(url,tituloBruto,grupo,logo){
  let u=new URL(url),host=u.hostname.toLowerCase().replace(/^www\./,''),final=url,categoria=grupo||'';
- let yt=url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/i);
+ let yt=url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{6,})/i);
  let vm=url.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
  let dm=url.match(/dailymotion\.com\/(?:video\/|embed\/video\/)([\w]+)/i)||url.match(/dai\.ly\/([\w]+)/i);
- if(yt){final='https://www.youtube-nocookie.com/embed/'+yt[1];categoria=categoria||'YouTube'}
+ let twCanal=url.match(/twitch\.tv\/([\w]+)\/?(?:\?|$)/i);
+ let twVideo=url.match(/twitch\.tv\/videos\/(\d+)/i);
+ let twClip=url.match(/(?:clips\.twitch\.tv\/|twitch\.tv\/[^/]+\/clip\/)([\w-]+)/i);
+ let pai='velora-play.vercel.app';
+ if(twVideo){final='https://player.twitch.tv/?video='+twVideo[1]+'&parent='+pai;categoria=categoria||'Twitch'}
+ else if(twClip){final='https://clips.twitch.tv/embed?clip='+twClip[1]+'&parent='+pai;categoria=categoria||'Twitch'}
+ else if(twCanal&&!/^(videos|directory|settings|subscriptions|inventory|wallet|drops)$/i.test(twCanal[1])){final='https://player.twitch.tv/?channel='+twCanal[1]+'&parent='+pai;categoria=categoria||'Twitch'}
+ else if(yt){final='https://www.youtube-nocookie.com/embed/'+yt[1];categoria=categoria||'YouTube'}
  else if(vm){final='https://player.vimeo.com/video/'+vm[1];categoria=categoria||'Vimeo'}
  else if(dm){final='https://www.dailymotion.com/embed/video/'+dm[1];categoria=categoria||'Dailymotion'}
+ if(!categoria&&veloraEhEmbed(final)&&!/\.(mp4|webm|mov|m4v|ogv|mkv|ts|m3u8|mpd)(\?|#|$)/i.test(final))categoria='Player incorporado';
  let titulo=veloraTituloLimpo(tituloBruto,url);
  if(/^(watch|embed|video|player|index|live|stream)$/i.test(titulo))titulo=host.split('.')[0].toUpperCase()+' — vídeo';
  let tipo=veloraClassificar(titulo,final,grupo);
@@ -1056,7 +1091,8 @@ async function veloraAdicionarLinks(){
  if(!(await veloraExigirAdmin()))return alert('Área somente do administrador.');
  if(!document.getElementById('links-direitos').checked)
   return linksMsg('⚠️ Marque a confirmação de direito/autorização para continuar.');
- let linhas=document.getElementById('links-texto').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ let bruto=document.getElementById('links-texto').value.replace(/<iframe[\s\S]*?<\/iframe>/gi,function(bloco){let m=bloco.match(/src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);return '\n'+((m&&(m[1]||m[2]||m[3]))||'')+'\n'});
+ let linhas=bruto.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
  if(!linhas.length)return linksMsg('Cole pelo menos um link, um por linha.');
  linksMsg('Identificando '+linhas.length+' link(s)...');
  let detectados=[],erros=[];
